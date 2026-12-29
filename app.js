@@ -56,7 +56,7 @@ const COLS=['#ff3b5c','#e85ad6','#ff8a1f','#2f7bff','#a8d82b','#ff7fb2'];
 const blank=()=>[{},{},{},{}];
 // ---------- state ----------
 let S={bpm:100,key:9,swing:0,vol:80,q:'bar',stage:[{id:'boomer',v:0},{id:'grumble',v:1},{id:'velvet',v:1},null,null,{id:'tick',v:0},{id:'ripple',v:0},null],
- beats:[{id:'b1',name:'My beat',kind:'drum',look:1,pats:[{...PRE['Boom bap']},{...PRE.Trap},{},{}]}],cur:'b1',mv:0,samples:[],prog:'pop',own:['III','VI','VII','III'],rich:1,pump:25,cap:0,fx:{},found:[],inks:[],names:{}};
+ beats:[{id:'b1',name:'My beat',kind:'drum',look:1,pats:[{...PRE['Boom bap']},{...PRE.Trap},{},{}]}],cur:'b1',mv:0,samples:[],prog:'pop',own:['III','VI','VII','III'],rich:1,pump:25,cap:0,fx:{},found:[],inks:[],names:{},song:'My song'};
 const getFx=id=>({...FX0,...(S.fx[id]||DEF[id])});
 const KEY='beatslab1';
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
@@ -306,7 +306,7 @@ for(const b of document.querySelectorAll('.punch')){const x=b.dataset.x,off=()=>
 $('swing').oninput=e=>{S.swing=+e.target.value;save()};
 $('vol').oninput=e=>{S.vol=+e.target.value;if(master)master.gain.setTargetAtTime(S.vol/100,ac.currentTime,.02);save()};
 // ---------- transport ----------
-function drawPlay(){hearing();$('play').innerHTML=timer?'<svg viewBox="0 0 24 24"><path fill="currentColor" d="M5 4h14v16H5z"/></svg>':'<svg viewBox="0 0 24 24"><path fill="currentColor" d="M6 3l15 9-15 9z"/></svg>';$('play').setAttribute('aria-label',timer?'Stop':'Play')}
+function drawPlay(){hearing();if(cur()?.pats)drawSteps(cur());$('play').innerHTML=timer?'<svg viewBox="0 0 24 24"><path fill="currentColor" d="M5 4h14v16H5z"/></svg>':'<svg viewBox="0 0 24 24"><path fill="currentColor" d="M6 3l15 9-15 9z"/></svg>';$('play').setAttribute('aria-label',timer?'Stop':'Play')}
 $('play').onclick=()=>timer?stop():start();
 function tempo(x){S.bpm=Math.min(180,Math.max(60,S.bpm+x));$('bpm').textContent=S.bpm;if(ac){for(const x of[stageB.echo,soloB.echo,dl])x.delayTime.setTargetAtTime(d()*3,ac.currentTime,.05);for(const k in chains)chains[k].lfo?.frequency.setValueAtTime(S.bpm/30,ac.currentTime);for(const v of voices)if(v?.src){const f=fig(v.id);if(f)v.src.playbackRate.value=v.src.buffer.duration/(f.bars*16*d())}}save()}
 for(const[i,x]of[['slow',-1],['fast',1]]){let a,b;const end=()=>{clearTimeout(a);clearInterval(b)};$(i).onclick=()=>tempo(x);$(i).onpointerdown=()=>{end();a=setTimeout(()=>b=setInterval(()=>tempo(x),70),400)};$(i).onpointerup=$(i).onpointerleave=$(i).onpointercancel=end}
@@ -351,7 +351,7 @@ function drawGrid(){const b=cur();$('editor').hidden=!b;if(!b)return;hearing();c
  if($('fxBeat').dataset.id!==b.id||!$('fxBeat').contains(document.activeElement))drawFx($('fxBeat'),b.id);
  if($('preset').dataset.k!==b.kind){$('preset').dataset.k=b.kind;$('preset').innerHTML='<option value="">'+(tu?'Pick a melody':'Pick a beat')+'</option>'+Object.keys(tu?MEL:PRE).map(k=>`<option>${k}</option>`).join('')+'<option>Surprise me</option>'}
  $('grid').className='h'+half;
- $('grid').innerHTML=au?'':ar?dots(p):rows(b).map(([r,name])=>`<div class="line"><button class="lab" data-r="${r}">${esc(name)}</button>${Array.from({length:16},(_,s)=>{const x=p[r]?.[s]==='x';return`<button class="c ${s<8?'l':'r'}${s%4?'':' q'}${x?' x':''}" data-c="${r}" data-s="${s}" aria-pressed="${x}" aria-label="${esc(name)} step ${s+1}"></button>`}).join('')}</div>`).join('');
+ $('grid').innerHTML=au?'':ar?dots(p):rows(b).map(([r,name])=>`<div class="line${smpl(r)?' smp':''}"><button class="lab" data-r="${r}">${esc(name)}</button>${Array.from({length:16},(_,s)=>{const x=p[r]?.[s]==='x';return`<button class="c ${s<8?'l':'r'}${s%4?'':' q'}${x?' x':''}" data-c="${r}" data-s="${s}" aria-pressed="${x}" aria-label="${esc(name)} step ${s+1}"></button>`}).join('')}</div>`).join('');
  $('vars').innerHTML=[0,1,2,3].map(v=>`<button class="b${S.mv===v?' on':''}" data-v="${v}" aria-pressed="${S.mv===v}">${v+1}</button>`).join('');
  $('half').innerHTML=['Beats 1 and 2','Beats 3 and 4'].map((t,i)=>`<button class="b${half===i?' on':''}" data-h="${i}">${t}</button>`).join('');
  if(document.activeElement!==$('bname'))$('bname').value=b.name;if(b.inst){drawInst();$('inst').value=b.inst}drawSmp();if(b.bars)$('bars').value=b.bars;
@@ -378,7 +378,7 @@ $('grid').addEventListener('pointerdown',e=>{const c=e.target.closest('.c'),l=e.
  if(l){const r=l.dataset.r;hear(r);if(recOn&&timer){push();const k=Math.round(n-(next-ac.currentTime)/d());setCell(r,((k%16)+16)%16,true);const el=$('grid').querySelector(`[data-c="${r}"][data-s="${((k%16)+16)%16}"]`);el?.classList.add('x');save()}return}
  if(!c||!c.dataset.c)return;push();paint=!c.classList.contains('x');c.releasePointerCapture?.(e.pointerId);cellSet(c,paint);if(paint&&!timer)hear(c.dataset.c)});
 $('grid').addEventListener('pointermove',e=>{if(paint===null)return;const c=document.elementFromPoint(e.clientX,e.clientY)?.closest?.('.c');if(c&&c.classList.contains('x')!==paint)cellSet(c,paint)});
-for(const x of['pointerup','pointercancel'])addEventListener(x,()=>{if(paint!==null){paint=null;save()}});
+for(const x of['pointerup','pointercancel'])addEventListener(x,()=>{if(paint!==null){paint=null;save();drawSteps(cur())}});
 $('grid').addEventListener('click',e=>{if(e.detail)return;const c=e.target.closest('.c'),l=e.target.closest('.lab');if(c){push();cellSet(c,!c.classList.contains('x'));save()}else if(l)hear(l.dataset.r)});
 $('vars').onclick=e=>{const b=e.target.closest('[data-v]');if(b){S.mv=+b.dataset.v;resolo();save();drawGrid()}};
 $('half').onclick=e=>{const b=e.target.closest('[data-h]');if(b){half=+b.dataset.h;drawGrid()}};
@@ -406,15 +406,22 @@ let sure=0;$('del').onclick=()=>{if(Date.now()-sure>3000){sure=Date.now();$('del
 let ed=null,recd=null;
 const mic=!!navigator.mediaDevices?.getUserMedia&&!!self.MediaRecorder; // needs HTTPS or localhost
 const using=(b,id)=>b.kind!=='drum'?b.inst===id:!!b.smp?.includes(id);
-function drawSmp(){const b=cur();if(!b||b.kind==='audio')return;if(ed&&!smpl(ed))ed=null;
- $('chips').innerHTML=S.samples.map(m=>`<button class="b${ed===m.id?' on':''}" data-m="${m.id}" aria-pressed="${ed===m.id}">${esc(m.name)}${using(b,m.id)?' ✓':''}</button>`).join('')+(mic?`<button class="b hot rec" data-mic="1">${recd?'Stop recording':'Record a sound'}</button>`:'')+'<button class="b" data-load="1">Load a sound</button>';
- $('snone').hidden=!!S.samples.length;$('sed').hidden=!ed;if(!ed)return;const m=smpl(ed);
+// Three steps from a silly sound to hearing it in the beat. The next thing to do is lit up.
+function drawSteps(b){const dr=b.kind==='drum',p=b.pats[S.mv],mine=dr?(b.smp||[]).filter(smpl):smpl(b.inst)?[b.inst]:[],any=r=>p[r]?.includes('x'),in1=mine.length>0,in2=in1&&(b.kind==='arp'||(dr?mine.some(any):Object.keys(p).some(any))),on=solo&&!!timer,
+  T=[recd?'Recording! Make your sound, then press Stop.':in1||!S.samples.length?'Record a sound, or load one.':'Tap a sample below, then '+(dr?'Add to beat':'Play notes with it')+'. Or record a new one.',
+   dr?(in1?'Tap squares in the '+mine.map(i=>smpl(i).name).join(' or ')+' row. Each lit square plays it.':'It gets its own row. Tap squares to choose when it plays.'):b.kind==='arp'?'It plays the arpeggio for you.':'Tap squares to write the tune it plays.',''],now=!in1||recd?0:in2?2:1;
+ $('steps').innerHTML=T.map((t,i)=>'<li class="'+(i===now?'now':i<now?'done':'')+'"'+(i===now?' aria-current="step"':'')+'>'+(i<2?'<span>'+esc(t)+'</span>':'<button class="b'+(in2?' hot':'')+'" id="shear">'+(on?'Stop':'Hear it in the beat')+'</button>')+'</li>').join('')}
+$('steps').onclick=e=>{if(!e.target.closest('#shear'))return;if(solo&&timer){setSolo(false);stop()}else setSolo(true);drawGrid();$('shear')?.focus()};
+function drawSmp(){const b=cur();if(!b||b.kind==='audio')return;if(ed&&!smpl(ed))ed=null;drawSteps(b);
+ $('chips').innerHTML=S.samples.map(m=>`<button class="b${ed===m.id?' on':''}" data-m="${m.id}" aria-pressed="${ed===m.id}">${esc(m.name)}${using(b,m.id)?' ✓':''}</button>`).join('')+(mic?`<button class="b hot rec" data-mic="1">${recd?'Stop recording':'Record a sample'}</button>`:'')+'<button class="b" data-load="1">Load a sample</button>';
+ $('sed').hidden=!ed;if(!ed)return;const m=smpl(ed);
  for(const[i,k]of[['sa','a'],['sb','b'],['sp','p'],['sg','g']])$(i).value=m[k];if(document.activeElement!==$('sname'))$('sname').value=m.name;
  $('srev').classList.toggle('on',!!m.rev);$('spL').textContent='Pitch '+(m.p>0?'+':'')+m.p;
  $('suse').textContent=b.kind!=='drum'?(using(b,ed)?'Playing these notes':'Play notes with it'):using(b,ed)?'Take out of beat':'Add to beat';wave()}
 function wave(){const c=$('wave'),m=smpl(ed),w=c.clientWidth,H=110,k=devicePixelRatio||1;if(!m||!w)return;c.width=w*k;c.height=H*k;const g=c.getContext('2d');g.scale(k,k);const x=bufs[ed];
  if(!x){audioReady();return}const D=x.b.getChannelData(0),st=D.length/w;let pk=.01;for(let i=0;i<D.length;i+=7)pk=Math.max(pk,Math.abs(D[i]));
  for(let i=0;i<w;i+=3){let v=0;const e=(i+3)*st,q=Math.max(1,Math.floor(st/60));for(let j=Math.floor(i*st);j<e;j+=q)v=Math.max(v,Math.abs(D[j]||0));const h=Math.max(2,v/pk*(H-24));g.fillStyle=i/w>=m.a&&i/w<=m.b?'#ffc629':'#7a55a8';g.fillRect(i,(H-h)/2,2,h)}
+ if(pk<=.01&&loudest(x.b)<HUSH){g.fillStyle='#fff3d1';g.font='500 16px Rubik,sans-serif';g.textAlign='center';g.fillText('This one is silent. Delete it and try again.',w/2,28)}
  g.fillStyle='#ff3b5c';for(const p of[m.a,m.b]){const X=Math.min(w-4,Math.max(0,p*w-2));g.fillRect(X,0,4,H);g.beginPath();g.arc(X+2,H/2,9,0,7);g.fill()}}
 let asked=null;const audioReady=()=>{if(asked===ed||!ac)return;asked=ed;const id=ed;loadSounds().then(()=>{if(bufs[id]&&ed===id)wave()})};
 function setTrim(k,v){const m=smpl(ed);if(!m)return;m[k]=k==='a'?Math.max(0,Math.min(v,m.b-.01)):Math.min(1,Math.max(v,m.a+.01));$('s'+k).value=m[k];wave()}
@@ -430,15 +437,28 @@ function use(id){const b=cur();if(b.kind!=='drum'){b.inst=id;return}b.smp??=[];i
 async function addSample(data,name){audio();const id='m'+Date.now().toString(36),keep=data.slice(0),b=await decode(id,data),D=b.getChannelData(0);
  let pk=0;for(const x of D)pk=Math.max(pk,Math.abs(x));let i=0,j=D.length-1;const th=pk*.04;while(i<j&&Math.abs(D[i])<th)i++;while(j>i&&Math.abs(D[j])<th)j--;
  const a=Math.max(0,i/b.sampleRate-.005),z=Math.min(b.duration,j/b.sampleRate+.03,a+2);
- S.samples.push({id,name:(name||'Sample').slice(0,14),a:a/b.duration,b:Math.max(z/b.duration,Math.min(1,a/b.duration+.01)),p:0,g:pk>.01?Math.min(2,Math.round(16/pk)/20):1});
- const c=cur();if(c&&c.kind!=='audio'){push();use(id);if(c.kind==='drum')setCell(id,0,true)}ed=id;let kept=true;try{await store('readwrite',s=>s.put(keep,id))}catch{kept=false}
- all();hearS(id,0);$('tip').textContent=(cur()?.kind!=='drum'?'Your sample now plays these notes.':'Your sound is the bottom row, in the first square. Tap more squares to play it more.')+(kept?'':' This browser would not save it, so it will be gone after a reload.')}
+ S.samples.push({id,name:(name||'Sample').slice(0,14),a:a/b.duration,b:Math.max(z/b.duration,Math.min(1,a/b.duration+.01)),p:0,g:pk>.01?Math.min(4,Math.round(16/pk)/20):1});
+ const c=cur();if(c&&c.kind!=='audio'){push();use(id);if(c.kind==='drum')setCell(id,0,true)}ed=id;let kept=true;stay();try{await store('readwrite',s=>s.put(keep,id))}catch{kept=false}
+ all();hearS(id,0);$('tip').textContent=(cur()?.kind!=='drum'?'Your sample now plays these notes.':'Your sample is the teal row at the bottom. It plays on the first square. Tap more squares to play it more.')+(kept?'':' This browser would not save it, so it will be gone after a reload.')}
 $('sfile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(f.size>2e7){$('tip').textContent='That file is over 20 MB. Trim it down first.';return}
  $('tip').textContent='Loading '+f.name+'…';try{await addSample(await f.arrayBuffer(),f.name.replace(/\.[^.]+$/,''))}catch{$('tip').textContent='This browser could not read that file. Try an MP3 or WAV.'}};
+const HUSH=.004,MICKEY=KEY+'mic';let micId='';try{micId=localStorage.getItem(MICKEY)||''}catch{}
+const MUTE='No sound is coming in. Check that the mic is on and not muted'+', or pick another one.';
+// The wave bounces with your voice, so you can see the microphone hears you
+function listenIn(st,R){const src=ac.createMediaStreamSource(st),an=ac.createAnalyser(),x=new Float32Array(1024),h=Array(48).fill(0),c=$('mwave'),g=c.getContext('2d'),t0=performance.now();an.fftSize=1024;src.connect(an);let top=0,last=0;R.top=()=>top;
+ const step=now=>{if(recd!==R){src.disconnect();return}requestAnimationFrame(step);an.getFloatTimeDomainData(x);let p=0;for(const v of x)p=Math.max(p,Math.abs(v));top=Math.max(top,p);
+  if(now-last>40){last=now;h.push(p);h.shift()}else h[47]=Math.max(h[47],p);
+  const w=c.clientWidth,H=c.clientHeight,k=devicePixelRatio||1;if(!w)return;if(c.width!==Math.round(w*k)){c.width=Math.round(w*k);c.height=Math.round(H*k)}g.setTransform(k,0,0,k,0,0);g.clearRect(0,0,w,H);const s=w/48;
+  h.forEach((v,i)=>{const L=Math.max(5,Math.min(1,Math.sqrt(v)*1.25)*(H-14));g.fillStyle=v<HUSH?'#7a55a8':i>43?'#ff3b5c':'#ffc629';g.beginPath();g.roundRect?g.roundRect(i*s+s*.18,(H-L)/2,s*.64,L,s*.32):g.rect(i*s+s*.18,(H-L)/2,s*.64,L);g.fill()});
+  const sec=(now-t0)/1000,say=top>=HUSH?'I can hear you! '+Math.max(0,Math.ceil(10-sec))+' seconds left.':sec>1.5?MUTE:'Listening… make a sound!';if($('msay').textContent!==say)$('msay').textContent=say};requestAnimationFrame(step)}
+async function drawMics(){let a=[];try{a=(await navigator.mediaDevices.enumerateDevices()).filter(m=>m.kind==='audioinput'&&m.deviceId&&m.label)}catch{}$('micL').hidden=a.length<2;$('micpick').innerHTML=a.map(m=>'<option value="'+esc(m.deviceId)+'">'+esc(m.label)+'</option>').join('');$('micpick').value=a.some(m=>m.deviceId===micId)?micId:a[0]?.deviceId||''}
+$('micpick').onchange=e=>{micId=e.target.value;try{localStorage.setItem(MICKEY,micId)}catch{}if(recd){recd.again=true;recd.stop()}};
 async function record(){if(recd){recd.stop();return}audio();if(solo)setSolo(false);stop();const sess=x=>{try{navigator.audioSession.type=x}catch{}};
- try{sess('play-and-record');const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}}),R=recd=new MediaRecorder(st),parts=[];
-  R.ondataavailable=e=>parts.push(e.data);R.onstop=async()=>{recd=null;st.getTracks().forEach(t=>t.stop());sess('playback');try{await addSample(await new Blob(parts,{type:R.mimeType}).arrayBuffer(),'Mic '+(S.samples.length+1))}catch{$('tip').textContent='That recording did not work. Try again.'}drawSmp()};
-  R.start();setTimeout(()=>{if(recd===R)R.stop()},10000);$('tip').textContent='Recording, up to 10 seconds.';drawSmp()}catch{recd=null;sess('playback');$('tip').textContent='The microphone is blocked. Allow it for this page in your browser, or use Load a sound.'}}
+ try{sess('play-and-record');const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:true,...(micId?{deviceId:{ideal:micId}}:{})}}),R=recd=new MediaRecorder(st),parts=[];
+  R.ondataavailable=e=>parts.push(e.data);R.onstop=async()=>{recd=null;$('micbox').hidden=true;st.getTracks().forEach(t=>t.stop());sess('playback');if(R.again)return record();
+   try{const data=await new Blob(parts,{type:R.mimeType}).arrayBuffer(),b=await ac.decodeAudioData(data.slice(0));if(loudest(b)<HUSH){$('tip').textContent='That recording was silent, so it was not added. '+MUTE;$('micbox').hidden=$('micL').hidden;$('msay').textContent='Pick a microphone, then record again.'}else await addSample(data,'Mic '+(S.samples.length+1))}catch{$('tip').textContent='That recording did not work. Try again.'}drawSmp()};
+  R.start();setTimeout(()=>{if(recd===R)R.stop()},10000);$('micbox').hidden=false;$('msay').textContent='Listening… make a sound!';$('tip').textContent='Recording, up to 10 seconds.';drawSmp();listenIn(st,R);drawMics()}catch{if(recd)try{recd.stop()}catch{}recd=null;sess('playback');$('tip').textContent='The microphone is blocked. Allow it for this page in your browser, or use Load a sample.'}}
+const loudest=b=>{let p=0;for(let c=0;c<b.numberOfChannels;c++)for(const v of b.getChannelData(c))p=Math.max(p,Math.abs(v));return p};
 $('chips').onclick=e=>{const b=e.target.closest('button');if(!b)return;audio();if(b.dataset.load)$('sfile').click();else if(b.dataset.mic)record();else{ed=ed===b.dataset.m?null:b.dataset.m;asked=null;drawSmp();if(ed)hearS(ed,0).then(()=>{if(ed)wave()})}};
 $('sname').oninput=e=>{smpl(ed).name=e.target.value||'Sample';save();const l=$('grid').querySelector(`.lab[data-r="${ed}"]`);if(l)l.textContent=smpl(ed).name};
 $('sname').onchange=()=>drawGrid();
@@ -484,7 +504,7 @@ $('wval').oninput=e=>setHsv([hsv[0],hsv[1],e.target.value/100]);
 function keepInk(){if(tool==='rub'||tool==='face'||INKS.some(x=>x[1]===inkC)||S.inks?.includes(inkC))return;S.inks=[inkC,...(S.inks||[])].slice(0,5);save();drawTools()}
 const snapInk=()=>{dr.undo.push({px:ctx().getImageData(0,0,DW,DH),face:{...dr.face}});if(dr.undo.length>20)dr.undo.shift();dr.changed=true;$('dorig').hidden=false;$('dundo').disabled=false};
 // Save whatever was drawn. Runs when switching guys and when closing, so a drawing can't be lost by leaving.
-function keepDraw(){if(!dr?.changed)return;const id=dr.id,c=toCv($('ink'));looks[id]={cv:c,face:{...dr.face}};dr.changed=false;
+function keepDraw(){if(!dr?.changed)return;const id=dr.id,c=toCv($('ink'));looks[id]={cv:c,face:{...dr.face}};dr.changed=false;stay();
  store('readwrite',s=>s.put({url:c.toDataURL('image/png'),face:looks[id].face},'art:'+id)).catch(()=>talk('This browser would not save the drawing, so it will be gone after a reload.'));drawStage();drawMine();drawFxStage()}
 // Fill an area. Edges are softened, so the color also goes in underneath the first pixels of the outline.
 function flood(X,Y){const g=ctx(),I=g.getImageData(0,0,DW,DH),D=I.data,seen=new Uint8Array(DW*DH),s=Y*DW+X,o=s*4,A=[D[o],D[o+1],D[o+2],D[o+3]],C=[1,3,5].map(i=>parseInt(inkC.slice(i,i+2),16));
@@ -517,6 +537,63 @@ $('dcopy').onchange=e=>{const q=looks[e.target.value];if(q){snapInk();const g=ct
 let sureD=0;$('dorig').onclick=()=>{if(Date.now()-sureD>3000){sureD=Date.now();$('dorig').textContent='Tap again to erase the drawing';setTimeout(()=>$('dorig').textContent='Original look',3000);return}
  sureD=0;$('dorig').textContent='Original look';const id=dr.id;delete looks[id];dr.changed=false;store('readwrite',s=>s.delete('art:'+id)).catch(()=>{});drawStage();drawMine();drawFxStage();pickDraw(id)};
 $('ddone').onclick=()=>{keepDraw();$('draw').close()};$('draw').onclose=()=>{line=null;keepDraw();dr=null};
+// ---------- save files: one file with every beat, sample, drawing, name and setting ----------
+const FILEV=1,own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k),stay=()=>{try{navigator.storage?.persist?.().catch(()=>{})}catch{}};
+function wav(b){const C=Math.min(2,b.numberOfChannels),N=b.length,o=new DataView(new ArrayBuffer(44+N*C*2)),w=(p,s)=>[...s].forEach((c,i)=>o.setUint8(p+i,c.charCodeAt(0)));
+ w(0,'RIFF');o.setUint32(4,36+N*C*2,true);w(8,'WAVEfmt ');o.setUint32(16,16,true);o.setUint16(20,1,true);o.setUint16(22,C,true);o.setUint32(24,b.sampleRate,true);o.setUint32(28,b.sampleRate*C*2,true);o.setUint16(32,C*2,true);o.setUint16(34,16,true);w(36,'data');o.setUint32(40,N*C*2,true);
+ for(let c=0;c<C;c++){const D=b.getChannelData(c);for(let i=0;i<N;i++)o.setInt16(44+(i*C+c)*2,Math.max(-1,Math.min(1,D[i]))*32767,true)}return o.buffer}
+const canRead=async data=>{try{return await new (self.OfflineAudioContext||self.webkitOfflineAudioContext)(1,1,44100).decodeAudioData(data.slice(0))}catch{return null}};
+// Some browsers record in a format other devices can't read, so those recordings are saved as WAV
+async function portable(data){const h=[...new Uint8Array(data.slice(0,4))].join();if(h!=='26,69,223,163'&&h!=='79,103,103,83')return data;const b=await canRead(data);return b?wav(b):data}
+async function pack(){await looksReady;const sounds={},art={};let lost=0;
+ for(const f of[...S.beats.filter(b=>b.kind==='audio'),...S.samples]){let x=null;try{x=await store('readonly',s=>s.get(f.id))}catch{}if(!x&&bufs[f.id])x=wav(bufs[f.id].b);if(x)sounds[f.id]=x;else lost++}
+ for(const id in looks)if(fig(id))art[id]={url:looks[id].cv.toDataURL('image/png'),face:{...looks[id].face}};
+ return{state:JSON.parse(JSON.stringify(S)),sounds,art,lost}}
+const to64=data=>new Promise((r,j)=>{const f=new FileReader();f.onload=()=>r(f.result.slice(f.result.indexOf(',')+1));f.onerror=()=>j(f.error);f.readAsDataURL(new Blob([data]))});
+const from64=t=>{const s=atob(t),x=new Uint8Array(s.length);for(let i=0;i<s.length;i++)x[i]=s.charCodeAt(i);return x.buffer};
+// A file can come from anywhere, so only known things with sensible values are let in
+function clean(o){if(!o||!Array.isArray(o.beats)||!Array.isArray(o.stage))return null;
+ const num=(v,lo,hi,def)=>typeof v==='number'&&isFinite(v)?Math.max(lo,Math.min(hi,v)):def,int=(...a)=>Math.round(num(...a)),str=(v,n,def)=>typeof v==='string'&&v.trim()?v.slice(0,n):def,list=v=>Array.isArray(v)?v:[],obj=v=>v&&typeof v==='object'?v:{},one=(v,a,def)=>a.includes(v)?v:def;
+ const uniq=()=>{const seen=new Set();return x=>!seen.has(x)&&!!seen.add(x)},taken=x=>own(SY,x)||FIGS.some(f=>f.id===x),n1=uniq(),n2=uniq(),n3=uniq();
+ const samples=list(o.samples).filter(m=>m&&/^m[0-9a-z]{1,30}$/.test(m.id)&&!taken(m.id)&&n1(m.id)).map(m=>{const a=num(m.a,0,.99,0);return{id:m.id,name:str(m.name,14,'Sample'),a,b:Math.max(a+.01,num(m.b,0,1,1)),p:int(m.p,-12,12,0),g:num(m.g,0,4,1),rev:!!m.rev}}),isS=x=>samples.some(m=>m.id===x);
+ const beats=list(o.beats).filter(b=>b&&/^b[0-9a-z]{1,30}$/.test(b.id)&&!taken(b.id)&&['drum','tune','arp','audio'].includes(b.kind)&&n2(b.id)).map(b=>{const r={id:b.id,name:str(b.name,18,'Untitled'),kind:b.kind,look:int(b.look,0,9999,1)};
+  if(b.kind==='audio'){r.bars=one(b.bars,[1,2,4,8],1);return r}
+  if(b.kind==='drum'){const s=[...new Set(list(b.smp).filter(isS))];if(s.length)r.smp=s}else r.inst=own(INST,b.inst)||isS(b.inst)?b.inst:'pluck';if(b.fol)r.fol=1;
+  const okRow=k=>b.kind==='tune'?/^[0-7]$/.test(k):DR.some(d=>d[0]===k)||!!r.smp?.includes(k);
+  r.pats=[0,1,2,3].map(i=>{const p=obj(list(b.pats)[i]);if(b.kind==='arp')return{p:own(APAT,p.p)?p.p:'up',s:own(ARH,p.s)?p.s:'e',o:int(p.o,1,3,1),g:num(p.g,.1,4,1.4)};return Object.fromEntries(Object.entries(p).filter(([k,v])=>okRow(k)&&/^[xo.]{16}$/.test(v)))});return r});
+ const known=x=>FIGS.some(f=>f.id===x)||beats.some(b=>b.id===x),stage=o.stage.slice(0,SOLO).map(s=>s&&known(s.id)&&n3(s.id)?{id:s.id,v:int(s.v,0,3,0),g:num(s.g,VMIN,1,VOL0)}:null);
+ const fx={},names={};for(const[k,v]of Object.entries(obj(o.fx)))if(known(k)&&v){fx[k]={};for(const x in FX0)fx[k][x]=num(v[x],x==='pan'?-100:0,100,FX0[x])}
+ for(const f of FIGS)if(str(obj(o.names)[f.id],18,''))names[f.id]=str(o.names[f.id],18,'');
+ return{bpm:int(o.bpm,60,180,100),key:int(o.key,0,11,9),swing:num(o.swing,0,60,0),vol:num(o.vol,0,100,80),q:own(QS,o.q)?o.q:'bar',stage,beats,cur:beats.some(b=>b.id===o.cur)?o.cur:beats[0]?.id||null,mv:int(o.mv,0,3,0),samples,prog:own(PROG,o.prog)?o.prog:'pop',own:['III','VI','VII','III'].map((x,i)=>typeof list(o.own)[i]==='string'&&own(DG,o.own[i])?o.own[i]:x),rich:o.rich===0?0:1,pump:num(o.pump,0,100,25),cap:one(o.cap,[0,4,6,8,12],0),fx,found:CREWS.map(c=>c.id).filter(x=>list(o.found).includes(x)),inks:list(o.inks).filter(isHex).slice(0,5),names,song:str(o.song,24,'My song')}}
+const many=(k,w)=>k+' '+w+(k===1?'':'s'),whatsIn=p=>[many(p.state.beats.length,'beat'),many(p.state.samples.length,'sample'),many(Object.keys(p.art).length,'drawing')].join(', ');
+const fsay=t=>{$('fsay').textContent=t},day=t=>new Date(t).toLocaleDateString(undefined,{month:'long',day:'numeric',year:'numeric'}),SAVED=KEY+'saved';
+let coming=null,noCopy=false;
+function drawFiles(){let t;try{t=+localStorage.getItem(SAVED)}catch{}$('flast').textContent=t?'Last saved to a file on '+day(t)+'.':'Not saved to a file yet.';$('fask').hidden=!coming;$('fmain').hidden=!!coming}
+$('tabSave').onclick=async()=>{coming=null;noCopy=false;fsay('');$('fname').value=S.song||'My song';drawFiles();$('files').showModal();$('fback').hidden=true;try{$('fback').hidden=!await store('readonly',s=>s.get('backup'))}catch{}};
+$('fname').oninput=e=>{S.song=e.target.value.trim()||'My song';save()};
+$('fsave').onclick=async()=>{$('fsave').disabled=true;fsay('Packing everything up…');try{stay();const p=await pack(),sounds={};for(const id in p.sounds)sounds[id]=await to64(await portable(p.sounds[id]));
+  const now=new Date(),iso=[now.getFullYear(),now.getMonth()+1,now.getDate()].map(x=>String(x).padStart(2,'0')).join('-'),a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify({app:'beatslab',version:FILEV,saved:now.toISOString(),state:p.state,sounds,art:p.art})],{type:'application/json'}));a.download=((S.song||'My song').replace(/[\\/:*?"<>|\x00-\x1f]/g,'').replace(/^\.+/,'').trim()||'My song')+' '+iso+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+  try{localStorage.setItem(SAVED,Date.now())}catch{}drawFiles();fsay('Your file has '+whatsIn(p)+'. Look for "'+a.download+'" in your downloads.'+(p.lost?' '+many(p.lost,'sound')+' could not be found in this browser, so '+(p.lost===1?'it is':'they are')+' missing from the file.':''))}
+ catch{fsay('That did not work, and nothing was saved. Try again.')}$('fsave').disabled=false};
+$('fopen').onclick=()=>$('ffile').click();
+async function unpack(text){const o=JSON.parse(text);if(o?.app!=='beatslab')throw 0;if(!(o.version<=FILEV))throw'new';const state=clean(o.state);if(!state)throw 0;
+ const sounds={},art={};let bad=0;for(const f of[...state.beats.filter(b=>b.kind==='audio'),...state.samples]){let x=null;try{if(typeof o.sounds?.[f.id]==='string')x=from64(o.sounds[f.id])}catch{}if(x)sounds[f.id]=x;if(!x||!await canRead(x))bad++}
+ for(const f of[...FIGS,...state.beats]){const q=o.art&&own(o.art,f.id)&&o.art[f.id];if(q&&isPng(q.url))art[f.id]={url:q.url,face:{on:!!q.face?.on,x:+q.face?.x||50,y:+q.face?.y||48}}}
+ return{state,sounds,art,bad,saved:Date.parse(o.saved)||0}}
+$('ffile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;fsay('Reading '+f.name+'…');
+ try{coming=await unpack(await f.text());noCopy=false;$('fwhat').textContent='"'+coming.state.song+'"'+(coming.saved?' from '+day(coming.saved):'')+' has '+whatsIn(coming)+'.';fsay(coming.bad?many(coming.bad,'sound')+' in this file will not play on this device.':'')}
+ catch(x){coming=null;fsay(x==='new'?'That file was made by a newer Beats Lab. Reload this page and try again.':'That is not a Beats Lab file. Nothing was changed.')}drawFiles()};
+$('fno').onclick=()=>{coming=null;fsay('Nothing was changed.');drawFiles()};
+// Swap in everything at once. If any part fails, what was here stays. The old music is kept as a copy to go back to.
+async function swapIn(p,back){let old=null;if(back){old=await pack();delete old.lost}
+ const was=localStorage.getItem(KEY);localStorage.setItem(KEY,JSON.stringify(p.state));
+ try{const db=await idb();await new Promise((r,j)=>{const t=db.transaction('s','readwrite'),s=t.objectStore('s');t.oncomplete=r;t.onerror=t.onabort=()=>j(t.error);s.clear();for(const id in p.sounds)s.put(p.sounds[id],id);for(const id in p.art)s.put(p.art[id],'art:'+id);if(old)s.put(old,'backup')})}
+ catch(x){if(was===null)localStorage.removeItem(KEY);else localStorage.setItem(KEY,was);throw x}
+ stop();S=p.state;try{sessionStorage.setItem(KEY,'"'+(p.state.song||'My song')+'" is open. Press play!')}catch{}location.reload()}
+$('fyes').onclick=async()=>{$('fyes').disabled=true;fsay('Opening…');try{await swapIn(coming,!noCopy)}catch{fsay(noCopy?'This browser has no room for that file. Nothing was changed.':'There is no room to keep a copy of the music you have now. Nothing was changed. Save it to a file first, or tap Open it again to go ahead without a copy.');noCopy=true}$('fyes').disabled=false};
+$('fback').onclick=async()=>{fsay('Going back…');try{await swapIn(await store('readonly',s=>s.get('backup')),true)}catch{fsay('That did not work. Nothing was changed.')}};
+$('fdone').onclick=()=>$('files').close();
 // ---------- views ----------
 function view(){const b=location.hash==='#beats';$('stageView').hidden=b;$('beatsView').hidden=!b;$('tabStage').classList.toggle('on',!b);$('tabBeats').classList.toggle('on',b);if(!b){recOn=false;if(solo)setSolo(false)}drawMine();drawGrid();drawFxStage()}
 $('tabStage').onclick=()=>{location.hash='stage'};$('tabBeats').onclick=()=>{location.hash='beats'};addEventListener('hashchange',view);
@@ -524,5 +601,6 @@ function boot(){let o;try{o=JSON.parse(localStorage.getItem(KEY))}catch{}
  if(o&&Array.isArray(o.beats)&&Array.isArray(o.stage)){if(!o.prog){o.prog='dream';o.pump=0}S={...S,...o};if(!PROG[S.prog])S.prog='pop';S.stage=S.stage.map(s=>s&&fig(s.id)?s:null);if(S.cur&&!cur())S.cur=S.beats[0]?.id||null}
  useNames();
  $('key').value=S.key;$('swing').value=S.swing;$('rich').value=S.rich;$('pump').value=S.pump;$('cap').value=S.cap;drawChords();$('vol').value=S.vol;$('bpm').textContent=S.bpm;drawQ();drawPlay();crewNow=crewsOn().map(c=>c.id);drawFound();drawStage();view()}
-boot();loadLooks();
+boot();const looksReady=loadLooks();
+try{const t=sessionStorage.getItem(KEY);if(t){sessionStorage.removeItem(KEY);talk(t);$('tip').textContent=t}}catch{}
 }

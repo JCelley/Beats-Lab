@@ -49,7 +49,7 @@ The stage keeps its circles, so it stays tidy. An open floor was considered and 
 
 ### Draw your own guys
 
-Tap "Draw or name a guy" to rename a guy, scribble on any guy or start from a blank page. The drawing replaces how he looks everywhere, and his eyes and mouth still change with each sound. Drawings stay on the device. Save files must include them.
+Tap "Draw or name a guy" to rename a guy, scribble on any guy or start from a blank page. The drawing replaces how he looks everywhere, and his eyes and mouth still change with each sound. Drawings stay on the device. Save files include them.
 
 ### Borrowed from other great music toys
 
@@ -85,7 +85,7 @@ Nothing gets removed. It moves behind "More" or stays in the Beat maker.
 1. Build the three big things. **First version built, not yet tried on a real phone or tablet.**
 2. Put it online with GitHub Pages and watch him play on his own device.
 3. Fix what wasn't fun or was confusing.
-4. Save files, so his songs can't be lost.
+4. Save files, so his songs can't be lost. **Built.**
 5. Auto-tune with the robot voice.
 6. Then pick the next fun thing: recording a jam, the scratch disc, or the other smarter samples.
 
