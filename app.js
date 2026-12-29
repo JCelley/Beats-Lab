@@ -156,6 +156,7 @@ function tick(){while(next<ac.currentTime+.12){
 function start(){audio();if(timer)return;n=0;chord=null;next=ac.currentTime+.08;
  for(let i=0;i<SOLO;i++){pend[i]=null;voices[i]=S.stage[i]?mk(i,S.stage[i].id,S.stage[i].v,0,0):null}
  if(solo)voices[SOLO]=mk(SOLO,S.cur,S.mv,0,0);
+ setTimeout(()=>{if(timer&&ac.state!=='running')talk('Tap anywhere to turn the sound on.')},900);
  timer=setInterval(tick,25);tick();drawPlay();drawStage();requestAnimationFrame(frame)}
 function stop(){if(!timer)return;dropOff();setSpot(null);sparkAt=-1;bops=[];for(const x of['under','stut','throw'])punch(x,false);clearInterval(timer);timer=null;for(let i=0;i<=SOLO;i++){end(voices[i],ac.currentTime);voices[i]=null;pend[i]=null}vis=[];shown=-1;drawPlay();drawStage();mark(-1)}
 // Send a change to a slot, on the chosen boundary
@@ -466,14 +467,14 @@ async function tryNext(R){if(!R.tries){R.tries=[{id:R.mic,echo:!R.echo,locked:R.
  if(recd!==R||R.state!=='recording')return;const t=R.tries.shift();if(t){tries=R.tries;R.again=t;R.stop()}}
 async function drawMics(){let a=[];try{a=(await navigator.mediaDevices.enumerateDevices()).filter(m=>m.kind==='audioinput'&&m.deviceId&&m.label)}catch{}$('micL').hidden=a.length<2;$('micpick').innerHTML=a.map(m=>'<option value="'+esc(m.deviceId)+'">'+esc(m.label)+'</option>').join('');$('micpick').value=a.some(m=>m.deviceId===micId)?micId:a[0]?.deviceId||''}
 $('micpick').onchange=e=>{micId=e.target.value;try{localStorage.setItem(MICKEY,micId)}catch{}if(recd){recd.again={id:micId,echo:false,picked:true,locked:true};recd.stop()}};
-async function record(t){if(recd){recd.stop();return}audio();if(solo)setSolo(false);stop();const sess=x=>{try{navigator.audioSession.type=x}catch{}};
+async function record(t){if(recd){recd.stop();return}audio();micOn=true;if(hum)hum.pause();if(solo)setSolo(false);stop();const sess=x=>{try{navigator.audioSession.type=x}catch{}};
  let locked=t?!!t.locked:!!micId;
  try{sess('play-and-record');const ask=id=>navigator.mediaDevices.getUserMedia({audio:{echoCancellation:!!t?.echo,noiseSuppression:false,autoGainControl:true,...(id?{deviceId:locked?{exact:id}:{ideal:id}}:{})}});let st;try{st=await ask(t?.id||micId)}catch(x){if(x?.name!=='OverconstrainedError'||t)throw x;micId='';locked=false;st=await ask('')}
   if(!t&&!micId){const id=await realMic(st);if(id){st.getTracks().forEach(x=>x.stop());st=await ask(id)}}
   const R=recd=new MediaRecorder(st),parts=[],inp=st.getAudioTracks()[0]?.getSettings?.()||{};R.mic=inp.deviceId;R.group=inp.groupId;R.locked=locked;R.echo=!!t?.echo;R.track=st.getAudioTracks()[0];R.label=R.track?.label||'the microphone';if(t&&!t.picked)R.tries=tries;
-  R.ondataavailable=e=>parts.push(e.data);R.onstop=async()=>{recd=null;$('micbox').hidden=!R.again;st.getTracks().forEach(t=>t.stop());sess('playback');if(R.again)return record(R.again);
+  R.ondataavailable=e=>parts.push(e.data);R.onstop=async()=>{recd=null;micOn=false;$('micbox').hidden=!R.again;st.getTracks().forEach(t=>t.stop());sess('playback');if(R.again)return record(R.again);
    try{const data=await new Blob(parts,{type:R.mimeType}).arrayBuffer(),b=await unpackSound(ac,data.slice(0));if(loudest(b)<HUSH){$('tip').textContent='That recording was silent, so it was not added. '+MUTE;$('micbox').hidden=$('micL').hidden;$('msay').textContent='Pick a microphone, then record again.'}else{if(R.mic&&R.mic!=='default'&&t){micId=R.mic;try{localStorage.setItem(MICKEY,micId)}catch{}}await addSample(data,'Mic '+(S.samples.length+1))}}catch{$('tip').textContent='That recording did not work. Try again.'}drawSmp()};
-  R.start();setTimeout(()=>{if(recd===R)R.stop()},10000);$('micbox').hidden=false;$('msay').textContent=t&&!t.picked?'Trying another way…':'Listening… make a sound!';$('tip').textContent='Recording, up to 10 seconds.';drawSmp();listenIn(st,R);drawMics().then(()=>{if(recd===R&&[...$('micpick').options].some(o=>o.value===R.mic))$('micpick').value=R.mic})}catch(x){if(recd)try{recd.stop()}catch{}recd=null;sess('playback');$('micbox').hidden=true;$('tip').textContent={NotFoundError:'No microphone was found. Plug one in, or use Load a sample.',OverconstrainedError:'That microphone could not be opened. Pick another one and record again.',NotReadableError:'Another app is using the microphone. Close it, then try again.'}[x?.name]||'The microphone is blocked. Allow it for this page in your browser, or use Load a sample.';drawSmp()}}
+  R.start();setTimeout(()=>{if(recd===R)R.stop()},10000);$('micbox').hidden=false;$('msay').textContent=t&&!t.picked?'Trying another way…':'Listening… make a sound!';$('tip').textContent='Recording, up to 10 seconds.';drawSmp();listenIn(st,R);drawMics().then(()=>{if(recd===R&&[...$('micpick').options].some(o=>o.value===R.mic))$('micpick').value=R.mic})}catch(x){if(recd)try{recd.stop()}catch{}recd=null;micOn=false;sess('playback');$('micbox').hidden=true;$('tip').textContent={NotFoundError:'No microphone was found. Plug one in, or use Load a sample.',OverconstrainedError:'That microphone could not be opened. Pick another one and record again.',NotReadableError:'Another app is using the microphone. Close it, then try again.'}[x?.name]||'The microphone is blocked. Allow it for this page in your browser, or use Load a sample.';drawSmp()}}
 const loudest=b=>{let p=0;for(let c=0;c<b.numberOfChannels;c++)for(const v of b.getChannelData(c))p=Math.max(p,Math.abs(v));return p};
 $('chips').onclick=e=>{const b=e.target.closest('button');if(!b)return;audio();if(b.dataset.load)$('sfile').click();else if(b.dataset.mic)record();else{ed=ed===b.dataset.m?null:b.dataset.m;asked=null;drawSmp();if(ed)hearS(ed,0).then(()=>{if(ed)wave()})}};
 $('sname').oninput=e=>{smpl(ed).name=e.target.value||'Sample';save();const l=$('grid').querySelector(`.lab[data-r="${ed}"]`);if(l)l.textContent=smpl(ed).name};
@@ -612,6 +613,18 @@ $('fback').onclick=async()=>{fsay('Going back…');try{await swapIn(await store(
 $('fdone').onclick=()=>$('files').close();
 // These handle fingers themselves. Without this, a quick flick makes the browser ignore the next tap somewhere else.
 for(const i of['ink','wheel','drop','board'])$(i).addEventListener('touchstart',e=>{if(e.cancelable&&(i!=='board'||e.target.closest('.pad.full')))e.preventDefault()},{passive:false});
+// ---------- iPad and iPhone sound ----------
+// Safari only starts sound when a finger lifts, and before iPadOS 17 silent mode mutes this kind of sound.
+// A silent track playing alongside makes Safari treat the page like a music player, which silent mode leaves alone.
+const oldApple=!navigator.audioSession&&(/iP(ad|hone|od)/.test(navigator.userAgent)||/Mac/.test(navigator.platform)&&navigator.maxTouchPoints>1);
+let hum=null,micOn=false;
+function unlock(){if(!ac||document.hidden)return;if(ac.state!=='running'){const p=ac.resume();if(p&&p.catch)p.catch(()=>{})}
+ if(!oldApple||micOn)return;if(!hum){hum=document.createElement('audio');hum.loop=true;hum.setAttribute('playsinline','');hum.setAttribute('x-webkit-airplay','deny');hum.src=URL.createObjectURL(new Blob([wav({numberOfChannels:1,length:22050,sampleRate:44100,getChannelData:()=>new Float32Array(22050)})],{type:'audio/wav'}))}
+ if(hum.paused){const p=hum.play();if(p&&p.catch)p.catch(()=>{})}}
+for(const t of['touchend','click','keydown'])addEventListener(t,unlock);
+// The stage redraws under the finger, and a removed button's touchend never reaches the page, so listen on the button itself too
+addEventListener('touchstart',e=>e.target.addEventListener('touchend',unlock,{once:true}),{passive:true});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&hum)hum.pause()});
 // ---------- views ----------
 function view(){const b=location.hash==='#beats';$('stageView').hidden=b;$('beatsView').hidden=!b;$('tabStage').classList.toggle('on',!b);$('tabBeats').classList.toggle('on',b);if(!b){recOn=false;if(solo)setSolo(false)}drawMine();drawGrid();drawFxStage()}
 $('tabStage').onclick=()=>{location.hash='stage'};$('tabBeats').onclick=()=>{location.hash='beats'};addEventListener('hashchange',view);
