@@ -1,4 +1,5 @@
-{
+// One function around everything. A plain { } block here makes Safari on iPadOS 15 lose variables and stop.
+(()=>{
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 // iPads before iPadOS 15.4 have no pop-up windows, so make simple ones
 for(const e of document.querySelectorAll('dialog'))if(!e.showModal){e.classList.add('old');e.showModal=()=>{e.setAttribute('open','');e.scrollTop=0};e.close=()=>{e.removeAttribute('open');if(e.onclose)e.onclose()};addEventListener('keydown',k=>{if(k.key==='Escape'&&e.hasAttribute('open'))e.close()})}
@@ -620,4 +621,4 @@ function boot(){let o;try{o=JSON.parse(localStorage.getItem(KEY))}catch{}
  $('key').value=S.key;$('swing').value=S.swing;$('rich').value=S.rich;$('pump').value=S.pump;$('cap').value=S.cap;drawChords();$('vol').value=S.vol;$('bpm').textContent=S.bpm;drawQ();drawPlay();crewNow=crewsOn().map(c=>c.id);drawFound();drawStage();view()}
 boot();const looksReady=loadLooks();
 try{const t=sessionStorage.getItem(KEY);if(t){sessionStorage.removeItem(KEY);talk(t);$('tip').textContent=t}}catch{}
-}
+})();

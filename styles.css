@@ -120,3 +120,4 @@ span.fig{aspect-ratio:100/120}.toy span.fig{display:block;width:62px;height:74px
 /* Older iPads: keep the circles round, the drawings in shape and the pop-ups on top */
 @supports not (aspect-ratio:1){.pad::before{content:'';grid-area:1/1;padding-top:100%}.pad .plus{grid-area:1/1}.pad span.fig::before,.ghost span.fig::before{content:'';display:block;padding-top:120%}#easel{width:calc(min(40vh,420px)*.8333)}@media(min-width:700px){#easel{width:calc(min(60vh,460px)*.8333)}}}
 dialog:not([open]){display:none}dialog.old[open]{display:block}dialog.old{position:fixed;top:8px;left:0;right:0;margin:0 auto;z-index:20;box-shadow:0 0 0 200vmax #12051fcc}
+details>summary{list-style:none}details>summary::-webkit-details-marker{display:none}
