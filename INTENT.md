@@ -1,0 +1,102 @@
+# Beats Lab: what we're making
+
+A music toy that's awesome to play. A kid moves little guys around a stage, builds a beat in front of a friend, and hits a huge drop. If it's fun enough, everything else follows.
+
+This file says what matters. Where it disagrees with the original handoff, this file wins.
+
+## The moment we're building for
+
+He opens the app in front of a friend, drags a few guys onto the stage, moves them around, and holds the drop button. Everything builds, goes silent, then slams back in. The friend wants a turn.
+
+## Rules
+
+1. A kid can play it without instructions.
+2. It sounds good no matter what they press or where they put a guy.
+3. Sounds start, change and stop on the beat.
+4. The main screen stays simple: the stage, the guys, play and the drop. Everything else goes behind "More" or in the Beat maker.
+5. It leans toward EDM and hip hop.
+
+## The three big things
+
+### 1. Guys you can really move
+
+- Drag a guy onto the stage and he comes in on the beat.
+- Tap him to change his sound. There are 4 sounds each.
+- Drag him off and he stops.
+- He bounces and reacts to his own sound.
+
+### 2. Circles, twisting and position
+
+The stage keeps its circles, so it stays tidy. An open floor was considered and set aside as too chaotic.
+
+| Do this | What happens |
+|---|---|
+| Tap a guy | Next sound |
+| Twist him | Volume up or down, shown by a ring around his circle |
+| Drag him to another circle | He moves there, and his place changes how he sounds |
+
+- Front circles sound close, back circles sound farther away with more room sound, and left or right moves the sound to that side.
+- Twisting is the only thing that sets volume.
+- Volume and position follow the finger smoothly. They don't wait for the beat.
+- The lowest volume is quiet, never silent. To stop a guy, take him off.
+- Tapping used to be called "turning" a guy. Now that twisting means volume, call it "next sound".
+
+### 3. The drop
+
+- Hold one big button: the music thins, a riser climbs and the guys shake.
+- Let go: a moment of silence, then everything slams back exactly on the beat with a big bass hit, lights and every guy jumping.
+- It lands right whenever he lets go.
+
+### Draw your own guys
+
+Tap "Draw or name a guy" to rename a guy, scribble on any guy or start from a blank page. The drawing replaces how he looks everywhere, and his eyes and mouth still change with each sound. Drawings stay on the device. Save files must include them.
+
+### Borrowed from other great music toys
+
+- **Secret bands** (like Incredibox's bonuses): the right three guys together set off a surprise. There are 6 to find.
+- **Spotlight** (like Toca Band's star): hold a guy still and everyone else gets quiet until you let go.
+- **Surprise band** (like Incredibox's automatic mode): one button puts a new band on stage. Your own beats stay on.
+- **For later:** silly voice effects on the mic, like Koala Sampler's robot. This goes with auto-tune.
+
+## What stays, and what's still to build
+
+Nothing gets removed. It moves behind "More" or stays in the Beat maker.
+
+**Already in the app**
+
+- Beat maker: drum beats, tunes and arpeggios, with starter beats, "Surprise me", tap to record, solo and undo
+- Samples: load or record a sound, then trim, pitch, reverse and set loudness
+- Full loops from a sound file
+- Effects for each guy: echo, room, crunch, wobble, brightness, left and right
+- Hold effects: underwater, stutter, echo out
+- Chords, key, swing, pump and tempo
+
+**Planned, not built yet**
+
+- Auto-tune for samples, with a strong "robot voice" setting
+- Tune a sample to the song's key
+- Line up a sample's timing with the beat
+- Stretch a sample to fit the bar without changing its pitch
+- Record a whole jam and share it
+- Scratch disc
+
+## Order
+
+1. Build the three big things. **First version built, not yet tried on a real phone or tablet.**
+2. Put it online with GitHub Pages and watch him play on his own device.
+3. Fix what wasn't fun or was confusing.
+4. Save files, so his songs can't be lost.
+5. Auto-tune with the robot voice.
+6. Then pick the next fun thing: recording a jam, the scratch disc, or the other smarter samples.
+
+## Decided
+
+- Name: Beats Lab
+- Code: public GitHub repo for now
+- Hosting: GitHub Pages for now, Cloudflare later
+- Selling: later, and not a reason to shape the app now
+
+## Still open
+
+- Which device does he use most? We should design for that one first.
+- Does he want to make sounds for the guys?

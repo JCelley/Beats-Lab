@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Beats Lab</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Rubik:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="styles.css?v=5">
+</head><body>
+<header><h1>Beats Lab</h1><nav class="row" aria-label="Views"><button class="b" id="tabStage">Stage</button><button class="b" id="tabBeats">Beat maker</button></nav></header>
+<main>
+<section id="stageView">
+ <div id="stageA"><div id="board"></div><div id="banner" aria-hidden="true"></div>
+  <p id="say" role="status">Press play. Tap a guy for his next sound, twist him for volume, drag him anywhere. Drag him off to stop him.</p>
+  </div>
+  <details id="more"><summary>More</summary><div class="sets">
+   <p id="found"></p>
+   <h2 class="s">Chords</h2>
+   <div class="two"><label>Progression<select id="prog" class="prog"></select></label><label>Key<select id="key"></select></label><label>Chord style<select id="rich"><option value="1">Rich</option><option value="0">Simple</option></select></label></div>
+   <div class="strip" id="strip"></div>
+   <h2 class="s">Hold to play with the mix</h2>
+   <div class="row"><button class="b punch" data-x="under">Underwater</button><button class="b punch" data-x="stut">Stutter</button><button class="b punch" data-x="throw">Echo out</button></div>
+   <h2 class="s">Effects</h2>
+   <div id="fxStage"></div>
+   <h2 class="s">Feel</h2>
+   <label>Figures at once<select id="cap"><option value="0">No limit</option><option value="4">Up to 4</option><option value="6">Up to 6</option><option value="8">Up to 8</option><option value="12">Up to 12</option></select></label>
+   <div><b>Changes land</b><div class="row" id="quant" style="margin-top:6px"></div></div>
+   <div class="two"><label>Swing<input type="range" id="swing" min="0" max="60"></label><label>Pump<input type="range" id="pump" min="0" max="100"></label><label>Volume<input type="range" id="vol" min="0" max="100"></label></div>
+  </div></details>
+ <div id="shelfA"><div class="row" style="justify-content:space-between"><h2>Guys</h2><span class="row"><button class="b hot" id="band">Surprise band</button><button class="b" id="clearStage">Clear</button></span></div>
+  <div id="shelf"></div></div>
+</section>
+<section id="beatsView" hidden>
+ <div id="mine"></div>
+ <input type="file" id="file" accept="audio/*,.mp3,.wav,.m4a,.ogg" hidden>
+ <div class="panel" id="editor">
+  <div class="two"><label>Name<input type="text" id="bname" maxlength="18" autocomplete="off"></label><label id="instL">Instrument<select id="inst"></select></label><label id="barsL">Loop length<select id="bars"><option value="1">1 bar</option><option value="2">2 bars</option><option value="4">4 bars</option><option value="8">8 bars</option></select></label></div>
+  <div id="chordL"><div class="two"><label>Chord progression<select id="prog2" class="prog"></select></label><label id="folL">Notes<select id="fol"><option value="0">Play as drawn</option><option value="1">Follow the chords</option></select></label></div><div class="strip" id="strip2" style="margin-top:8px"></div></div>
+  <div class="row"><span>Sound</span><span class="row" id="vars"></span></div>
+  <div class="row" id="half"></div>
+  <div id="arpL" class="two"><label>Pattern<select id="ap"></select></label><label>Rhythm<select id="as"></select></label><label>Height<select id="ao"><option value="1">1 octave</option><option value="2">2 octaves</option><option value="3">3 octaves</option></select></label><label>Notes<select id="ag"><option value="0.7">Short</option><option value="1.4">Medium</option><option value="3">Long and ringing</option></select></label></div>
+  <div id="grid"></div>
+  <div id="smp"><div class="row" id="chips"></div>
+   <p id="snone">Record a silly sound, a clap or a squeaky door, and it joins this beat.</p></div>
+  <p id="anote">Sounds: 1 as recorded, 2 muffled, 3 first beat repeating, 4 backwards. The file is sped up or slowed down to fit, so its pitch shifts too. Pick the loop length that sounds closest to the original.</p>
+  <p id="tip" role="status">Drag across the grid to paint. Tap a name on the left to hear it.</p>
+  <p id="hearing"></p>
+  <div class="row"><button class="b hot" id="put">Put on stage</button><button class="b" id="listen">Solo</button><button class="b" id="rec">Tap to record</button><button class="b" id="undo">Undo</button><button class="b" id="clr">Clear</button><button class="b" id="copy">Copy to next sound</button><button class="b" id="del">Delete</button></div>
+  <div id="sedBox"><div id="sed"><canvas id="wave" aria-hidden="true"></canvas>
+    <div class="two"><label>Start<input type="range" id="sa" min="0" max="1" step="0.001"></label><label>End<input type="range" id="sb" min="0" max="1" step="0.001"></label><label><span id="spL">Pitch</span><input type="range" id="sp" min="-12" max="12" step="1"></label><label>Loudness<input type="range" id="sg" min="0" max="2" step="0.05"></label></div>
+    <label>Sample name<input type="text" id="sname" maxlength="14" autocomplete="off"></label>
+    <div class="row"><button class="b hot" id="suse"></button><button class="b" id="splay">Hear it</button><button class="b" id="srev">Backwards</button><button class="b" id="sdel">Delete sample</button></div></div>
+  </div>
+  <label id="preL">Start from<select id="preset"></select></label>
+  <details id="fxD"><summary>Effects</summary><div id="fxBeat"></div></details>
+  <input type="file" id="sfile" accept="audio/*,.mp3,.wav,.m4a,.ogg" hidden>
+ </div>
+</section>
+</main>
+<dialog id="draw" aria-label="Draw or name a guy">
+ <div class="row dtop"><input type="text" id="dname" aria-label="Name" maxlength="18" autocomplete="off" enterkeyhint="done"><i class="pen" aria-hidden="true">✎</i><button class="b hot" id="ddone" autofocus>Done</button></div>
+ <div id="dwho" role="group" aria-label="Which guy"></div>
+ <div class="dmain"><div id="easel"><svg viewBox="0 0 100 120" aria-hidden="true"><ellipse cx="50" cy="107" rx="38" ry="11" fill="#12051f"/><ellipse cx="50" cy="103" rx="38" ry="11" fill="#fff3d1"/></svg><canvas id="ink" width="400" height="480" role="img" aria-label="Drawing area"></canvas><svg id="dface" viewBox="0 0 100 120" aria-hidden="true"></svg></div>
+ <div class="dside"><div class="row" id="dtools"></div><div id="dinks"></div>
+  <div id="dwheel" hidden><div class="wh"><canvas id="wheel" width="220" height="220" tabindex="0" role="img" aria-label="Color wheel. Arrow keys change the color"></canvas><i id="wdot"></i></div><div class="wside"><i id="wnow"></i><label>Dark to bright<input type="range" id="wval" min="0" max="100"></label></div></div><div class="row" id="dnibs"></div>
+  <div class="row"><button class="b" id="dundo">Undo</button><button class="b" id="dblank">Blank page</button><button class="b" id="dhide">Hide face</button><button class="b" id="dorig">Original look</button></div>
+  <label id="dcopyL">Use another drawing<select id="dcopy"></select></label></div></div>
+</dialog>
+<div id="bar"><div><button id="play" aria-label="Play"></button><div class="tempo"><button id="slow" aria-label="Slower">−</button><span><b id="bpm"></b><small>BPM</small></span><button id="fast" aria-label="Faster">+</button></div><div id="lights" aria-hidden="true"><i></i><i></i><i></i><i></i></div><button id="drop">Hold for the drop</button></div></div>
+<script src="app.js?v=5"></script></body></html>
