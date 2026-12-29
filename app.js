@@ -1,5 +1,7 @@
 {
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+// iPads before iPadOS 15.4 have no pop-up windows, so make simple ones
+for(const e of document.querySelectorAll('dialog'))if(!e.showModal){e.classList.add('old');e.showModal=()=>{e.setAttribute('open','');e.scrollTop=0};e.close=()=>{e.removeAttribute('open');if(e.onclose)e.onclose()};addEventListener('keydown',k=>{if(k.key==='Escape'&&e.hasAttribute('open'))e.close()})}
 // ---------- pattern helpers ----------
 // One-bar parts follow the chord of the bar: r = semitones above its root, c = the whole chord, a = a step of its arpeggio.
 // M parts are two bars long and stay on the key's five safe notes.
@@ -66,7 +68,9 @@ const cur=()=>S.beats.find(b=>b.id===S.cur);
 const bufs={};
 const idb=()=>new Promise((r,j)=>{const q=indexedDB.open(KEY,1);q.onupgradeneeded=()=>q.result.createObjectStore('s');q.onsuccess=()=>r(q.result);q.onerror=()=>j(q.error)});
 const store=async(mode,f)=>{const d=await idb();return new Promise((r,j)=>{const q=f(d.transaction('s',mode).objectStore('s'));q.onsuccess=()=>r(q.result);q.onerror=()=>j(q.error)})};
-async function decode(id,data){const b=await ac.decodeAudioData(data);const r=ac.createBuffer(b.numberOfChannels,b.length,b.sampleRate);for(let c=0;c<b.numberOfChannels;c++)r.copyToChannel(b.getChannelData(c).slice().reverse(),c);bufs[id]={b,r};return b}
+// Older iPads only answer through callbacks
+const unpackSound=(c,data)=>new Promise((r,j)=>{const p=c.decodeAudioData(data,r,j);if(p&&p.catch)p.catch(j)});
+async function decode(id,data){const b=await unpackSound(ac,data);const r=ac.createBuffer(b.numberOfChannels,b.length,b.sampleRate);for(let c=0;c<b.numberOfChannels;c++)r.copyToChannel(b.getChannelData(c).slice().reverse(),c);bufs[id]={b,r};return b}
 const smpl=id=>S.samples.find(m=>m.id===id);
 async function loadSounds(){for(const f of[...S.beats.filter(b=>b.kind==='audio'),...S.samples])if(!bufs[f.id])try{const d=await store('readonly',s=>s.get(f.id));if(d)await decode(f.id,d)}catch{}}
 // ---------- audio engine ----------
@@ -125,7 +129,7 @@ function syn(i,t,semi,len,oct,v,amp=1){const[w1,w2,r,cut,sw,g,rel,ec]=SY[i],f=44
 // Play a trimmed sample. Each new hit cuts the last one of the same sample.
 function samp(id,t,vol,semi,v){const m=smpl(id),x=bufs[id];if(!m||!x)return;const b=m.rev?x.r:x.b,o=ac.createBufferSource(),g=ac.createGain(),rate=2**((m.p+semi)/12),len=Math.max(.01,(m.b-m.a)*b.duration),L=len/rate,G=vol*m.g;
  o.buffer=b;o.playbackRate.value=rate;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(G,t+.002);g.gain.setValueAtTime(G,t+Math.max(.003,L-.008));g.gain.linearRampToValueAtTime(0,t+Math.max(.005,L));o.connect(g);g.connect(v.g);
- v.ch??={};const q=v.ch[id];if(q&&q.t<t){q.g.gain.cancelScheduledValues(t);q.g.gain.setTargetAtTime(0,t,.004);try{q.o.stop(t+.03)}catch{}}
+ v.ch=v.ch||{};const q=v.ch[id];if(q&&q.t<t){q.g.gain.cancelScheduledValues(t);q.g.gain.setTargetAtTime(0,t,.004);try{q.o.stop(t+.03)}catch{}}
  v.ch[id]={o,g,t};o.start(t,(m.rev?1-m.b:m.a)*b.duration,len)}
 function mk(slot,id,v,base,frac){const g=ac.createGain(),c=chain(id,slot===SOLO);g.connect(c.in);return{id,v,g,bus:c.b,base,frac,first:true}}
 function end(v,t){if(!v)return;v.g.gain.setTargetAtTime(0,t,.012);if(v.src)try{v.src.stop(t+.1)}catch{}setTimeout(()=>{v.g.disconnect();v.send?.disconnect()},(t-ac.currentTime)*1000+1500)}
@@ -176,7 +180,7 @@ const ink=root=>{for(const c of root.querySelectorAll('canvas[data-art]')){const
 let target=null;
 // With no limit the stage always keeps an empty spot, a row at a time
 function fit(){const a=S.stage;if(S.cap){while(a.length<S.cap)a.push(null);return}
- let k=a.length;while(k&&!a[k-1])k--;a.length=Math.max(8,Math.ceil(k/4)*4);for(let i=0;i<a.length;i++)a[i]??=null;if(!a.includes(null)&&a.length<SOLO)a.push(null,null,null,null)}
+ let k=a.length;while(k&&!a[k-1])k--;a.length=Math.max(8,Math.ceil(k/4)*4);for(let i=0;i<a.length;i++)a[i]=a[i]||null;if(!a.includes(null)&&a.length<SOLO)a.push(null,null,null,null)}
 function setCap(c){S.cap=c;if(c){const on=S.stage.map((x,i)=>i).filter(i=>S.stage[i]),old=[...S.stage],V=[...voices],P=[...pend];
   if(S.stage.length>c){for(let i=0;i<SOLO;i++)voices[i]=pend[i]=null;S.stage=Array(c).fill(null);on.forEach((i,j)=>{if(j<c){S.stage[j]=old[i];voices[j]=V[i];pend[j]=P[i];V[i]=null}});for(let i=0;i<SOLO;i++)if(V[i])end(V[i],ac.currentTime)}}
  checkCrew();target=null;$('say').textContent=c?`Up to ${c} figures at once.`:'No limit. The stage grows as you add figures.';drawStage();drawFxStage();drawGrid();save()}
@@ -370,7 +374,7 @@ $('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)r
   const o=add({name:f.name.replace(/\.[^.]+$/,'').slice(0,18)||'Sound',kind:'audio',bars});bufs[o.id]=bufs[id];delete bufs[id];
   try{await store('readwrite',s=>s.put(keep,o.id));$('tip').textContent='Added. It is saved in this browser only.'}catch{$('tip').textContent='Added, but this browser would not save it, so it will be gone after a reload.'}
  }catch{$('tip').textContent='This browser could not read that file. Try an MP3 or WAV.'}};
-const hvs={},hv=()=>{const c=chain(S.cur,true);return hvs[S.cur]??={g:c.in,bus:c.b}};
+const hvs={},hv=()=>{const c=chain(S.cur,true);return hvs[S.cur]=hvs[S.cur]||{g:c.in,bus:c.b}};
 const hear=r=>{audio();const b=cur(),t=ac.currentTime+.005;if(b.kind==='drum')HIT[r]?HIT[r](t,.9,hv().g):hearS(r,0);else if(SY[b.inst])syn(b.inst,t,TU[+r],1.5,OCT[b.inst],hv());else hearS(b.inst,TU[+r])};
 async function hearS(id,semi){audio();if(!bufs[id])await loadSounds();if(!bufs[id]){$('tip').textContent='That sample is not saved in this browser. Load the file again.';return}samp(id,ac.currentTime+.005,.9,semi,hv())}
 const cellSet=(c,on)=>{setCell(c.dataset.c,+c.dataset.s,on);c.classList.toggle('x',on);c.setAttribute('aria-pressed',on)};
@@ -433,7 +437,7 @@ $('wave').onpointerdown=e=>{const m=smpl(ed),x=wx(e);grab=Math.abs(x-m.a)<Math.a
 $('wave').onpointermove=e=>{if(grab)setTrim(grab,wx(e))};
 $('wave').onpointerup=()=>{if(grab){grab=null;save();hearS(ed,0)}};$('wave').onpointercancel=()=>{grab=null;save()};
 const rw=new ResizeObserver(()=>{if(ed)wave()});rw.observe($('sed'));
-function use(id){const b=cur();if(b.kind!=='drum'){b.inst=id;return}b.smp??=[];if(!b.smp.includes(id))b.smp.push(id)}
+function use(id){const b=cur();if(b.kind!=='drum'){b.inst=id;return}b.smp=b.smp||[];if(!b.smp.includes(id))b.smp.push(id)}
 async function addSample(data,name){audio();const id='m'+Date.now().toString(36),keep=data.slice(0),b=await decode(id,data),D=b.getChannelData(0);
  let pk=0;for(const x of D)pk=Math.max(pk,Math.abs(x));let i=0,j=D.length-1;const th=pk*.04;while(i<j&&Math.abs(D[i])<th)i++;while(j>i&&Math.abs(D[j])<th)j--;
  const a=Math.max(0,i/b.sampleRate-.005),z=Math.min(b.duration,j/b.sampleRate+.03,a+2);
@@ -450,19 +454,25 @@ function listenIn(st,R){const src=ac.createMediaStreamSource(st),an=ac.createAna
   if(now-last>40){last=now;h.push(p);h.shift()}else h[47]=Math.max(h[47],p);
   const w=c.clientWidth,H=c.clientHeight,k=devicePixelRatio||1;if(!w)return;if(c.width!==Math.round(w*k)){c.width=Math.round(w*k);c.height=Math.round(H*k)}g.setTransform(k,0,0,k,0,0);g.clearRect(0,0,w,H);const s=w/48;
   h.forEach((v,i)=>{const L=Math.max(5,Math.min(1,Math.sqrt(v)*1.25)*(H-14));g.fillStyle=v<HUSH?'#7a55a8':i>43?'#ff3b5c':'#ffc629';g.beginPath();g.roundRect?g.roundRect(i*s+s*.18,(H-L)/2,s*.64,L,s*.32):g.rect(i*s+s*.18,(H-L)/2,s*.64,L);g.fill()});
-  const sec=(now-t0)/1000;if(top<1e-5&&sec>1.5&&!R.again&&!R.kept&&R.state==='recording'){R.kept=true;tryNext(R)}
-  const say=R.again?'Nothing from that one. Trying another way…':top>=HUSH?'I can hear you! '+Math.max(0,Math.ceil(10-sec))+' seconds left.':sec>1.5?MUTE:'Listening… make a sound!';if($('msay').textContent!==say)$('msay').textContent=say};requestAnimationFrame(step)}
-// A mic that sends pure zeros is dead, not just quiet. Try it another way, then try the other mics.
+  const sec=(now-t0)/1000;if(top<4e-4&&sec>(R.locked?2.5:1.5)&&!R.again&&!R.kept&&R.state==='recording'){R.kept=true;tryNext(R)}
+  const say=R.again?'Nothing from that one. Trying another way…':top>=HUSH?'I can hear you! '+Math.max(0,Math.ceil(10-sec))+' seconds left.':sec>(R.locked?2.5:1.5)?R.track?.muted?'Your computer says '+R.label+' is muted. Check the switch on the mic or headset.':'No sound from '+R.label+'. Check that it is on and not muted, or pick another one.':'Listening… make a sound!';if($('msay').textContent!==say)$('msay').textContent=say};requestAnimationFrame(step)}
+// Phone-as-webcam and virtual cable mics are usually silent, so a real microphone goes first unless he picked one
+const FAKE=/iriun|droidcam|epoccam|\bcamo\b|virtual|vb-audio|voicemeeter|\bobs\b|\bndi\b|stereo mix|steam streaming/i;
+async function realMic(st){const t=st.getAudioTracks()[0];if(!t||!FAKE.test(t.label))return'';try{return(await navigator.mediaDevices.enumerateDevices()).find(m=>m.kind==='audioinput'&&m.label&&!FAKE.test(m.label)&&!['default','communications'].includes(m.deviceId))?.deviceId||''}catch{return''}}
+// A mic with almost nothing coming in is dead, not just quiet. Try it another way, then try the other mics.
 let tries=[];
-async function tryNext(R){if(!R.tries){R.tries=[{id:R.mic,echo:true}];try{for(const m of await navigator.mediaDevices.enumerateDevices())if(m.kind==='audioinput'&&m.deviceId&&!['default','communications',R.mic].includes(m.deviceId)&&m.groupId!==R.group)R.tries.push({id:m.deviceId,echo:false})}catch{}}
+async function tryNext(R){if(!R.tries){R.tries=[{id:R.mic,echo:!R.echo,locked:R.locked}];if(!R.locked)try{for(const m of await navigator.mediaDevices.enumerateDevices())if(m.kind==='audioinput'&&m.deviceId&&!['default','communications',R.mic].includes(m.deviceId)&&m.groupId!==R.group&&!FAKE.test(m.label))R.tries.push({id:m.deviceId,echo:false})}catch{}}
  if(recd!==R||R.state!=='recording')return;const t=R.tries.shift();if(t){tries=R.tries;R.again=t;R.stop()}}
 async function drawMics(){let a=[];try{a=(await navigator.mediaDevices.enumerateDevices()).filter(m=>m.kind==='audioinput'&&m.deviceId&&m.label)}catch{}$('micL').hidden=a.length<2;$('micpick').innerHTML=a.map(m=>'<option value="'+esc(m.deviceId)+'">'+esc(m.label)+'</option>').join('');$('micpick').value=a.some(m=>m.deviceId===micId)?micId:a[0]?.deviceId||''}
-$('micpick').onchange=e=>{micId=e.target.value;try{localStorage.setItem(MICKEY,micId)}catch{}if(recd){recd.again={id:micId,echo:false,picked:true};recd.stop()}};
+$('micpick').onchange=e=>{micId=e.target.value;try{localStorage.setItem(MICKEY,micId)}catch{}if(recd){recd.again={id:micId,echo:false,picked:true,locked:true};recd.stop()}};
 async function record(t){if(recd){recd.stop();return}audio();if(solo)setSolo(false);stop();const sess=x=>{try{navigator.audioSession.type=x}catch{}};
- try{sess('play-and-record');const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:!!t?.echo,noiseSuppression:false,autoGainControl:true,...(t?.id||micId?{deviceId:{ideal:t?.id||micId}}:{})}}),R=recd=new MediaRecorder(st),parts=[],inp=st.getAudioTracks()[0]?.getSettings?.()||{};R.mic=inp.deviceId;R.group=inp.groupId;if(t&&!t.picked)R.tries=tries;
-  R.ondataavailable=e=>parts.push(e.data);R.onstop=async()=>{recd=null;$('micbox').hidden=true;st.getTracks().forEach(t=>t.stop());sess('playback');if(R.again)return record(R.again);
-   try{const data=await new Blob(parts,{type:R.mimeType}).arrayBuffer(),b=await ac.decodeAudioData(data.slice(0));if(loudest(b)<HUSH){$('tip').textContent='That recording was silent, so it was not added. '+MUTE;$('micbox').hidden=$('micL').hidden;$('msay').textContent='Pick a microphone, then record again.'}else{if(R.mic&&R.mic!=='default'&&t){micId=R.mic;try{localStorage.setItem(MICKEY,micId)}catch{}}await addSample(data,'Mic '+(S.samples.length+1))}}catch{$('tip').textContent='That recording did not work. Try again.'}drawSmp()};
-  R.start();setTimeout(()=>{if(recd===R)R.stop()},10000);$('micbox').hidden=false;$('msay').textContent='Listening… make a sound!';$('tip').textContent='Recording, up to 10 seconds.';drawSmp();listenIn(st,R);drawMics().then(()=>{if(recd===R&&[...$('micpick').options].some(o=>o.value===R.mic))$('micpick').value=R.mic})}catch(x){if(recd)try{recd.stop()}catch{}recd=null;sess('playback');$('micbox').hidden=true;$('tip').textContent={NotFoundError:'No microphone was found. Plug one in, or use Load a sample.',NotReadableError:'Another app is using the microphone. Close it, then try again.'}[x?.name]||'The microphone is blocked. Allow it for this page in your browser, or use Load a sample.';drawSmp()}}
+ let locked=t?!!t.locked:!!micId;
+ try{sess('play-and-record');const ask=id=>navigator.mediaDevices.getUserMedia({audio:{echoCancellation:!!t?.echo,noiseSuppression:false,autoGainControl:true,...(id?{deviceId:locked?{exact:id}:{ideal:id}}:{})}});let st;try{st=await ask(t?.id||micId)}catch(x){if(x?.name!=='OverconstrainedError'||t)throw x;micId='';locked=false;st=await ask('')}
+  if(!t&&!micId){const id=await realMic(st);if(id){st.getTracks().forEach(x=>x.stop());st=await ask(id)}}
+  const R=recd=new MediaRecorder(st),parts=[],inp=st.getAudioTracks()[0]?.getSettings?.()||{};R.mic=inp.deviceId;R.group=inp.groupId;R.locked=locked;R.echo=!!t?.echo;R.track=st.getAudioTracks()[0];R.label=R.track?.label||'the microphone';if(t&&!t.picked)R.tries=tries;
+  R.ondataavailable=e=>parts.push(e.data);R.onstop=async()=>{recd=null;$('micbox').hidden=!R.again;st.getTracks().forEach(t=>t.stop());sess('playback');if(R.again)return record(R.again);
+   try{const data=await new Blob(parts,{type:R.mimeType}).arrayBuffer(),b=await unpackSound(ac,data.slice(0));if(loudest(b)<HUSH){$('tip').textContent='That recording was silent, so it was not added. '+MUTE;$('micbox').hidden=$('micL').hidden;$('msay').textContent='Pick a microphone, then record again.'}else{if(R.mic&&R.mic!=='default'&&t){micId=R.mic;try{localStorage.setItem(MICKEY,micId)}catch{}}await addSample(data,'Mic '+(S.samples.length+1))}}catch{$('tip').textContent='That recording did not work. Try again.'}drawSmp()};
+  R.start();setTimeout(()=>{if(recd===R)R.stop()},10000);$('micbox').hidden=false;$('msay').textContent=t&&!t.picked?'Trying another way…':'Listening… make a sound!';$('tip').textContent='Recording, up to 10 seconds.';drawSmp();listenIn(st,R);drawMics().then(()=>{if(recd===R&&[...$('micpick').options].some(o=>o.value===R.mic))$('micpick').value=R.mic})}catch(x){if(recd)try{recd.stop()}catch{}recd=null;sess('playback');$('micbox').hidden=true;$('tip').textContent={NotFoundError:'No microphone was found. Plug one in, or use Load a sample.',OverconstrainedError:'That microphone could not be opened. Pick another one and record again.',NotReadableError:'Another app is using the microphone. Close it, then try again.'}[x?.name]||'The microphone is blocked. Allow it for this page in your browser, or use Load a sample.';drawSmp()}}
 const loudest=b=>{let p=0;for(let c=0;c<b.numberOfChannels;c++)for(const v of b.getChannelData(c))p=Math.max(p,Math.abs(v));return p};
 $('chips').onclick=e=>{const b=e.target.closest('button');if(!b)return;audio();if(b.dataset.load)$('sfile').click();else if(b.dataset.mic)record();else{ed=ed===b.dataset.m?null:b.dataset.m;asked=null;drawSmp();if(ed)hearS(ed,0).then(()=>{if(ed)wave()})}};
 $('sname').oninput=e=>{smpl(ed).name=e.target.value||'Sample';save();const l=$('grid').querySelector(`.lab[data-r="${ed}"]`);if(l)l.textContent=smpl(ed).name};
@@ -547,7 +557,7 @@ const FILEV=1,own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k),stay=()=>{try
 function wav(b){const C=Math.min(2,b.numberOfChannels),N=b.length,o=new DataView(new ArrayBuffer(44+N*C*2)),w=(p,s)=>[...s].forEach((c,i)=>o.setUint8(p+i,c.charCodeAt(0)));
  w(0,'RIFF');o.setUint32(4,36+N*C*2,true);w(8,'WAVEfmt ');o.setUint32(16,16,true);o.setUint16(20,1,true);o.setUint16(22,C,true);o.setUint32(24,b.sampleRate,true);o.setUint32(28,b.sampleRate*C*2,true);o.setUint16(32,C*2,true);o.setUint16(34,16,true);w(36,'data');o.setUint32(40,N*C*2,true);
  for(let c=0;c<C;c++){const D=b.getChannelData(c);for(let i=0;i<N;i++)o.setInt16(44+(i*C+c)*2,Math.max(-1,Math.min(1,D[i]))*32767,true)}return o.buffer}
-const canRead=async data=>{try{return await new (self.OfflineAudioContext||self.webkitOfflineAudioContext)(1,1,44100).decodeAudioData(data.slice(0))}catch{return null}};
+const canRead=async data=>{try{return await unpackSound(new (self.OfflineAudioContext||self.webkitOfflineAudioContext)(1,1,44100),data.slice(0))}catch{return null}};
 // Some browsers record in a format other devices can't read, so those recordings are saved as WAV
 async function portable(data){const h=[...new Uint8Array(data.slice(0,4))].join();if(h!=='26,69,223,163'&&h!=='79,103,103,83')return data;const b=await canRead(data);return b?wav(b):data}
 async function pack(){await looksReady;const sounds={},art={};let lost=0;
@@ -599,6 +609,8 @@ async function swapIn(p,back){let old=null;if(back){old=await pack();delete old.
 $('fyes').onclick=async()=>{$('fyes').disabled=true;fsay('Opening…');try{await swapIn(coming,!noCopy)}catch{fsay(noCopy?'This browser has no room for that file. Nothing was changed.':'There is no room to keep a copy of the music you have now. Nothing was changed. Save it to a file first, or tap Open it again to go ahead without a copy.');noCopy=true}$('fyes').disabled=false};
 $('fback').onclick=async()=>{fsay('Going back…');try{await swapIn(await store('readonly',s=>s.get('backup')),true)}catch{fsay('That did not work. Nothing was changed.')}};
 $('fdone').onclick=()=>$('files').close();
+// These handle fingers themselves. Without this, a quick flick makes the browser ignore the next tap somewhere else.
+for(const i of['ink','wheel','drop','board'])$(i).addEventListener('touchstart',e=>{if(e.cancelable&&(i!=='board'||e.target.closest('.pad.full')))e.preventDefault()},{passive:false});
 // ---------- views ----------
 function view(){const b=location.hash==='#beats';$('stageView').hidden=b;$('beatsView').hidden=!b;$('tabStage').classList.toggle('on',!b);$('tabBeats').classList.toggle('on',b);if(!b){recOn=false;if(solo)setSolo(false)}drawMine();drawGrid();drawFxStage()}
 $('tabStage').onclick=()=>{location.hash='stage'};$('tabBeats').onclick=()=>{location.hash='beats'};addEventListener('hashchange',view);
