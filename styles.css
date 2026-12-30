@@ -70,7 +70,7 @@ h2.s{font-size:21px;margin-top:8px}
 .panel{background:var(--board);color:#fff3d1;border-radius:28px;padding:14px 12px;display:grid;gap:12px}
 .panel .b{background:var(--slot);color:#fff3d1}.panel .b.on{background:var(--sun);color:#2a1245}.panel .b.hot{background:var(--hot);color:#22061a}
 #grid{display:grid;gap:4px;touch-action:pan-y}
-.line{display:grid;grid-template-columns:72px repeat(16,minmax(0,1fr));gap:4px}
+.line{display:grid;grid-template-columns:72px repeat(var(--n,16),minmax(0,1fr));gap:4px}
 .line .lab{background:var(--slot);color:#fff3d1;border-radius:10px;font-size:14px;padding:0 4px;min-height:40px}
 .lab:active{background:var(--teal);color:#0d2230}
 .c{border-radius:8px;background:#5a3785;padding:0;min-height:40px}.c.q{background:#6f4a9c}
@@ -79,8 +79,6 @@ h2.s{font-size:21px;margin-top:8px}
 #dots i{position:absolute;height:10px;border-radius:5px;background:var(--sun);transform:translateY(50%)}#dots i.now{background:var(--hot);box-shadow:none}
 .panel .strip>*{background:var(--slot);color:#fff3d1}.panel .strip>.now{background:var(--hot);color:#22061a}
 details>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700}details>summary::before{content:'▸';margin-right:8px}details[open]>summary::before{content:'▾'}
-#half{display:none}
-@media(max-width:640px){#half{display:flex}.h0 .c.r,.h1 .c.l{display:none}.line{grid-template-columns:72px repeat(8,minmax(0,1fr))}}
 .lab{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #smp{display:grid;gap:8px}#hearing{min-height:24px;font-weight:500;color:var(--sun)}#hearing.live{color:#5fe3d6}.panel #chips .rec{min-height:52px;font-size:18px;padding:8px 20px}
 #sed{display:grid;gap:10px}#wave{width:100%;height:110px;display:block;background:var(--slot);border-radius:14px;touch-action:pan-y;cursor:ew-resize}
@@ -121,3 +119,11 @@ span.fig{aspect-ratio:100/120}.toy span.fig{display:block;width:62px;height:74px
 @supports not (aspect-ratio:1){.pad::before{content:'';grid-area:1/1;padding-top:100%}.pad .plus{grid-area:1/1}.pad span.fig::before,.ghost span.fig::before{content:'';display:block;padding-top:120%}#easel{width:calc(min(40vh,420px)*.8333)}@media(min-width:700px){#easel{width:calc(min(60vh,460px)*.8333)}}}
 dialog:not([open]){display:none}dialog.old[open]{display:block}dialog.old{position:fixed;top:8px;left:0;right:0;margin:0 auto;z-index:20;box-shadow:0 0 0 200vmax #12051fcc}
 details>summary{list-style:none}details>summary::-webkit-details-marker{display:none}
+#playsL{display:flex;align-items:center;gap:10px;margin-top:6px;font-weight:500}#playsN{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#playsL select{width:auto;max-width:220px;flex:0 1 220px}
+#padsView{max-width:760px;margin:0 auto}#padsView label{display:grid;gap:4px;font-weight:500;align-content:start}#psay{min-height:24px;color:var(--sun);font-weight:500}
+#pads{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;touch-action:none}.key{position:relative;height:clamp(56px,calc((100vh - 460px)/4),118px);border-radius:18px;background:var(--slot);color:#fff3d1;box-shadow:inset 0 0 0 4px var(--c);touch-action:none;padding:6px;overflow:hidden}.key b{display:block;font:20px/1.1 "Lilita One",Rubik,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.key small{position:absolute;right:12px;bottom:9px;font-size:13px;opacity:.7}.key.root{box-shadow:inset 0 0 0 4px var(--c),inset 0 0 0 7px #fff3d1}.key.hit{background:var(--c);color:#1a0730}
+@media(hover:none){.key small{display:none}}.ptop{justify-content:space-between}#prec.on{background:#fff3d1;color:#22061a}
+@media(max-width:480px){#padsView .panel>*{order:2}#padsView .ptop,#psay,#pads,#deckA{order:1!important}.key{padding:4px;height:clamp(56px,calc((100vh - 390px)/4),118px)}.key b{font-size:16px;white-space:normal}#padsView .panel{gap:10px}#pmode{gap:6px}#pmode .b{padding:8px 11px}#prec{padding:8px 12px}}
+#deckA{display:grid;justify-items:center;gap:12px}#deck{width:min(88%,46vh,400px);touch-action:none;cursor:grab;border-radius:50%}#deck svg{display:block;width:100%}
+#dshapes{gap:6px}#draw .shp{padding:6px;width:48px;height:48px;border-radius:14px}.shp canvas{display:block;width:32px;height:32px;margin:auto}#dsay{min-height:24px;color:var(--sun);font-weight:500}
+@media(max-width:480px){.wd{display:none}header h1{font-size:20px!important}header .b{padding:8px 9px!important}}

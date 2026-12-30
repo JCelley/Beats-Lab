@@ -51,6 +51,8 @@ The stage keeps its circles, so it stays tidy. An open floor was considered and 
 
 Tap "Draw or name a guy" to rename a guy, scribble on any guy or start from a blank page. The drawing replaces how he looks everywhere, and his eyes and mouth still change with each sound. Drawings stay on the device. Save files include them.
 
+Every stroke, shape and body part stays its own thing. Pick one up to move, resize, stretch, turn, recolor, copy or delete it, even after closing the drawing.
+
 ### Borrowed from other great music toys
 
 - **Secret bands** (like Incredibox's bonuses): the right three guys together set off a surprise. There are 6 to find.
@@ -70,15 +72,17 @@ Nothing gets removed. It moves behind "More" or stays in the Beat maker.
 - Effects for each guy: echo, room, crunch, wobble, brightness, left and right
 - Hold effects: underwater, stutter, echo out
 - Chords, key, swing, pump and tempo
+- Time signatures: 4/4, 3/4, 6/8, 5/4 and 7/8. Everyone changes together on the next bar
+- Triplets, fast triplets and extra fast steps, set for each sound of a beat or tune
+- Pick the instrument any melodic guy plays, right under the stage
+- Auto-tune for samples: gentle, strong or robot voice, in the song's key
+- Beat sync for samples: words land on the beat, or stretch to fit without changing pitch
+- Pads: the same 16 keys play drums or notes in the key, with hold to repeat, effects and recording into a new beat. The third mode is a scratch wheel
 
 **Planned, not built yet**
 
-- Auto-tune for samples, with a strong "robot voice" setting
-- Tune a sample to the song's key
-- Line up a sample's timing with the beat
-- Stretch a sample to fit the bar without changing its pitch
 - Record a whole jam and share it
-- Scratch disc
+- More silly voices for the mic
 
 ## Order
 
@@ -86,8 +90,8 @@ Nothing gets removed. It moves behind "More" or stays in the Beat maker.
 2. Put it online with GitHub Pages and watch him play on his own device.
 3. Fix what wasn't fun or was confusing.
 4. Save files, so his songs can't be lost. **Built.**
-5. Auto-tune with the robot voice.
-6. Then pick the next fun thing: recording a jam, the scratch disc, or the other smarter samples.
+5. Auto-tune, beat sync, pads, scratch wheel, time signatures, and shapes for drawing. **Built, not yet tried by him.**
+6. Then pick the next fun thing, such as recording a jam.
 
 ## Decided
 
