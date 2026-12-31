@@ -191,7 +191,7 @@ function play1(i,t,m,len,oct,v,amp){SY[i]?syn(i,t,m,len,oct,v,amp):samp(i,t,.8*a
 // Cymbal squares side by side are one hit that rings across all of them
 function ringOf(y,c,dv){let e=c;while(e<cells(dv)&&y[e]==='x')e++;return Math.max(1,e-c)*4/dv*d()}
 function voiceStep(v,k,t){const f=fig(v.id);if(!f)return;
- if(f.kind==='audio'){if(take?.id===f.id)return;const o1=own1(f,v.v),q=o1||f,s0=bufs[o1?takeId(f.id,v.v):f.id],tr=o1?0:v.v;if(!s0)return;const s=q.tune&&s0.k||s0;const all=q.bars*cyc,L=tr===2?4:all;
+ if(f.kind==='audio'){if(take?.id===f.id)return;const o1=own1(f,v.v),q=o1||f,s0=bufs[o1?takeId(f.id,v.v):f.id],tr=o1?0:v.v;if(!s0)return;const s=(q.tune||isCut(q))&&s0.k||s0;const all=q.bars*cyc,L=tr===2?4:all;
   if(v.first||k%L===0){const b=tr===3?s.r:s.b,o=ac.createBufferSource();o.buffer=b;const D=b.duration,rt=D/(all*d());o.playbackRate.value=rt;o.loop=!!q.off;let x=o;if(tr===1){x=ac.createBiquadFilter();x.type='lowpass';x.frequency.value=500;o.connect(x)}x.connect(v.g);if(v.src)try{v.src.stop(t)}catch{}o.start(t,(((k%L)/all*D-(q.off||0)*rt)%D+D)%D);v.src=o;tidy(o,x)}
   if(k%4===0)bop(v.id,t);
   v.first=false;return}
@@ -220,7 +220,7 @@ function tick(){if(next<ac.currentTime-.02)ahead=Math.min(.35,ahead+.04); // the
  for(let i=0;i<=SOLO;i++)if(pend[i]&&pend[i].at<=n)apply(i,pend[i],next);
  if(!late){for(const v of voices)if(v)voiceStep(v,n-v.base,next+v.frac*d());padStep(i,next)}
  vis.push([n,next,i,Math.floor(p/cyc)]);next+=d();n++}}
-function start(lead=0){audio();if(timer)return;n=org=0;sig=S.sig;cyc=cycP();chord=null;next=ac.currentTime+.08+lead;
+function start(lead=0){audio();if(timer)return;stopHear();n=org=0;sig=S.sig;cyc=cycP();chord=null;next=ac.currentTime+.08+lead;
  for(let i=0;i<SOLO;i++){pend[i]=null;voices[i]=S.stage[i]?mk(i,S.stage[i].id,S.stage[i].v,0,0):null}
  if(solo)voices[SOLO]=mk(SOLO,S.cur,S.mv,0,0);
  setTimeout(()=>{if(timer&&ac.state!=='running')talk('Tap anywhere to turn the sound on.')},900);
@@ -463,7 +463,7 @@ function drawMine(){$('mine').innerHTML=S.beats.map(b=>toy(b,b.id===S.cur)).join
 function hearing(){const b=cur(),e=$('hearing');if(!b)return;const i=S.stage.findIndex(s=>s?.id===b.id),v=voices[i],N=S.mv+1,live=!!timer&&(solo||!!v&&!pend[i]&&v.v===S.mv);
  e.textContent=solo&&timer?"Solo is on. You're hearing only this, sound "+N+'.':i<0?'Not on stage. Press Solo to hear it, or put it on stage.':!timer?(S.stage[i].v===S.mv?'On stage. Press play to hear it.':"You're on sound "+N+'. The stage will play sound '+(S.stage[i].v+1)+'.'):pend[i]?'Coming in on the next '+(S.q==='beat'?'beat':'bar')+'.':v&&v.v!==S.mv?"You're on sound "+N+'. The stage is playing sound '+(v.v+1)+'.':"You're hearing this with the band.";e.classList.toggle('live',live)}
 function drawGrid(){const b=cur();$('editor').hidden=!b||takeOn;if(!b)return;hearing();const au=b.kind==='audio',ar=b.kind==='arp',tu=b.kind==='tune',p=au?{}:b.pats[S.mv];
- for(const[i,on]of[['instL',tu||ar],['barsL',au],['offL',au],['takeL',au],['ltuneL',au],['preL',!au&&!ar],['anote',au],['chordL',tu||ar],['folL',tu],['arpL',ar],['rec',!au&&!ar],['undo',!au],['clr',!au&&!ar],['copy',!au],['divL',!au&&!ar],['sigL2',!au],['smp',!au],['sedBox',!au],['grid',!au]])$(i).hidden=!on;if(ar)for(const[i,k]of[['ap','p'],['as','s'],['ao','o'],['ag','g']])$(i).value=p[k];$('fol').value=b.fol?1:0;
+ for(const[i,on]of[['instL',tu||ar],['barsL',au],['offL',au],['takeL',au],['cutL',au],['ltuneL',au],['preL',!au&&!ar],['anote',au],['chordL',tu||ar],['folL',tu],['arpL',ar],['rec',!au&&!ar],['undo',!au],['clr',!au&&!ar],['copy',!au],['divL',!au&&!ar],['sigL2',!au],['smp',!au],['sedBox',!au],['grid',!au]])$(i).hidden=!on;if(ar)for(const[i,k]of[['ap','p'],['as','s'],['ao','o'],['ag','g']])$(i).value=p[k];$('fol').value=b.fol?1:0;
  if($('fxBeat').dataset.id!==b.id||!$('fxBeat').contains(document.activeElement))drawFx($('fxBeat'),b.id);
  if($('preset').dataset.k!==b.kind){$('preset').dataset.k=b.kind;$('preset').innerHTML='<option value="">'+(tu?'Pick a melody':'Pick a beat')+'</option>'+Object.keys(tu?MEL:PRE).map(k=>`<option>${k}</option>`).join('')+'<option>Surprise me</option>'}
  const dv=divOf(b,S.mv),N=cells(dv),pb=pageBeats(dv)*dv,P=Math.ceil(N/pb);half=Math.min(half,P-1);const from=half*pb,to=Math.min(N,from+pb);$('div').value=dv;
@@ -472,7 +472,7 @@ function drawGrid(){const b=cur();$('editor').hidden=!b||takeOn;if(!b)return;hea
  joins();$('vars').innerHTML=[0,1,2,3].map(v=>`<button class="b${S.mv===v?' on':''}" data-v="${v}" aria-pressed="${S.mv===v}">${v+1}${au?' '+(v&&!own1(b,v)?TRICK[v]:'Recorded'):''}</button>`).join('');
  if(au){const r=!S.mv||own1(b,S.mv);$('again').textContent=r?'Record sound '+(S.mv+1)+' again':'Record a solo for sound '+(S.mv+1);$('tclr').hidden=!own1(b,S.mv);$('tclr').textContent='Erase sound '+(S.mv+1)}
  $('half').hidden=au||ar||P<2;$('half').innerHTML=Array.from({length:P},(_,i)=>{const a=i*pb/dv+1,z=Math.min(Math.ceil(N/dv),a+pb/dv-1);return a===z?'Beat '+a:'Beats '+a+' to '+z}).map((t,i)=>`<button class="b${half===i?' on':''}" data-h="${i}">${t}</button>`).join('');
- if(document.activeElement!==$('bname'))$('bname').value=b.name;if(b.inst){drawInst();$('inst').value=b.inst}drawSmp();if(au){const q=slot(b,S.mv);$('bars').value=q.bars;$('ltune').value=q.tune||'';$('off').value=q.off||0}
+ if(document.activeElement!==$('bname'))$('bname').value=b.name;if(b.inst){drawInst();$('inst').value=b.inst}drawSmp();if(au){const q=slot(b,S.mv);$('bars').value=q.bars;$('ltune').value=q.tune||'';drawCut();$('off').value=q.off||0}
  $('put').textContent=S.stage.some(s=>s?.id===b.id)?'Take off stage':'Put on stage';$('listen').classList.toggle('on',solo);$('rec').classList.toggle('on',recOn);$('undo').disabled=!undo.length}
 // Picture of one bar of the arpeggio on the first chord
 function dots(p){const keep=chord,c=cycP(),H=hitsOf(p.s,c);chord=chordAt(0,c);const out=[];H.forEach((h,j)=>{const q=arpNotes(p,j,j,H,c);for(const m of q.x)out.push([h,m,q.len])});chord=keep;const v=out.map(x=>x[1]),lo=Math.min(...v),hi=Math.max(...v,lo+1);
@@ -480,7 +480,7 @@ function dots(p){const keep=chord,c=cycP(),H=hitsOf(p.s,c);chord=chordAt(0,c);co
 const all=()=>{save();drawMine();drawGrid();drawStage()};
 function setSolo(on){solo=on;if(on)start();if(ac)glide(stageB.out.gain,on?0:1,.015);if(timer){if(on&&!voices[SOLO])voices[SOLO]=mk(SOLO,S.cur,S.mv,0,0);if(!on){end(voices[SOLO],ac.currentTime);voices[SOLO]=null;pend[SOLO]=null}}drawGrid()}
 const resolo=()=>{if(solo&&timer)change(SOLO,{id:S.cur,v:S.mv},'beat')};
-function pick(id){S.cur=id;S.mv=0;resolo();$('preset').value='';all()}
+function pick(id){stopHear();S.cur=id;S.mv=0;resolo();$('preset').value='';all()}
 function add(b){b.id='b'+Date.now().toString(36);b.look=S.beats.length+1;S.beats.push(b);pick(b.id);return b}
 $('mine').onclick=e=>{if(take)return;const f=e.target.closest('[data-f]'),w=e.target.closest('[data-new]');if(f){showTake(false);pick(f.dataset.f)}else if(w){const k=+w.dataset.new,c=S.beats.length+1;showTake(k===4);if(k===4)return;if(k===0)add({name:'Beat '+c,kind:'drum',pats:blank()});else if(k===1)add({name:'Tune '+c,kind:'tune',inst:'pluck',pats:blank()});else if(k===2)add({name:'Arpeggio '+c,kind:'arp',inst:'pluck',pats:[arp('updown','s',2,1.4),arp('up','e',2,1.4),arp('bounce','s',1,.7),arp('strum','q',1,3)]});else{audio();$('file').click()}}};
 $('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(f.size>2e7){$('tip').textContent='That file is over 20 MB. Trim it to a short loop first.';return}
@@ -500,13 +500,43 @@ $('grid').addEventListener('pointermove',e=>{if(paint===null)return;const c=docu
  const r=c.dataset.c,s=+c.dataset.s,s0=paintAt?.dataset.c===r?+paintAt.dataset.s:s;paintAt=c;for(const x of $('grid').querySelectorAll(`[data-c="${r}"]`)){const k=+x.dataset.s;if(k>=Math.min(s,s0)&&k<=Math.max(s,s0)&&x.classList.contains('x')!==paint)cellSet(x,paint)}});
 for(const x of['pointerup','pointercancel'])addEventListener(x,()=>{if(paint!==null){const c=paintAt,y=cur()?.pats?.[S.mv].Y;if(paint&&!timer&&c?.dataset.c==='Y'&&c.matches('.jl,.jr')){let k=+c.dataset.s;while(y[k-1]==='x')k--;HIT.Y(ac.currentTime+.005,.9,hv().g,ringOf(y,k,divOf(cur(),S.mv)))}if(paint&&c?.dataset.c==='Y')$('tip').textContent=c.matches('.jl,.jr')?'Joined. It rings across all the squares you joined.':'Slide across the squares to join them, and the cymbal rings longer.';paint=paintAt=null;save();drawSteps(cur())}});
 $('grid').addEventListener('click',e=>{if(e.detail)return;const c=e.target.closest('.c'),l=e.target.closest('.lab');if(c){push();cellSet(c,!c.classList.contains('x'));save()}else if(l)hear(l.dataset.r)});
-$('vars').onclick=e=>{const b=e.target.closest('[data-v]');if(b){S.mv=+b.dataset.v;resolo();save();drawGrid()}};
+$('vars').onclick=e=>{const b=e.target.closest('[data-v]');if(b){stopHear();S.mv=+b.dataset.v;resolo();save();drawGrid()}};
 $('half').onclick=e=>{const b=e.target.closest('[data-h]');if(b){half=+b.dataset.h;drawGrid()}};
 $('bname').oninput=e=>{cur().name=e.target.value||'Untitled';save();drawMine();drawStage()};
 function drawInst(){$('inst').innerHTML=instList()}
 $('inst').onchange=e=>{cur().inst=e.target.value;save();drawSmp()};
-$('bars').onchange=e=>{slot(cur(),S.mv).bars=+e.target.value;cookAll();for(const v of voices)if(v?.id===S.cur)v.first=true;save()};
-$('ltune').onchange=async e=>{const b=cur(),v=S.mv,q=slot(b,v),x=e.target.value,id=takeId(b.id,own1(b,v)?v:0);if(x)q.tune=x;else delete q.tune;save();if(!x){rejoin(id);$('tip').textContent='Auto-tune is off. This is what you recorded.';return}
+$('bars').onchange=e=>{stopHear();slot(cur(),S.mv).bars=+e.target.value;cookAll();for(const v of voices)if(v?.id===S.cur)v.first=true;save()};
+// ---------- cutting a solo. The recording itself is never changed, so the points can always be moved back. ----------
+const pks={};let cutBusy='';
+const cutId=()=>{const b=cur();return takeId(b.id,own1(b,S.mv)?S.mv:0)};
+// The shape of the whole recording. It works before any sound has been turned on.
+async function shapeOf(id){if(pks[id])return pks[id];let b=bufs[id]?.b;if(!b){const x=await store('readonly',s=>s.get(id)).catch(()=>null);b=x&&await canRead(x)}if(!b)return null;
+ const x=b.getChannelData(0),K=160,o=[];for(let i=0;i<K;i++){let p=0;for(let j=Math.floor(i*x.length/K),e=Math.floor((i+1)*x.length/K);j<e;j+=4)p=Math.max(p,Math.abs(x[j]));o.push(p)}const top=Math.max(...o,.01);return pks[id]={pk:o.map(v=>v/top),len:b.duration}}
+function drawCut(){const b=cur();if(b?.kind!=='audio'||takeOn)return;const q=slot(b,S.mv),id=cutId(),a=q.a||0,z=q.b??1,n=q.full||q.bars,P=pks[id],c=$('cwave'),w=c.clientWidth,H=c.clientHeight,k=devicePixelRatio||1;
+ $('ca').value=a;$('cb').value=z;$('cpart').value=q.part?'1':'';$('cpartL').hidden=n<2;$('cfull').disabled=!isCut(q)&&!q.part;$('cnote').textContent=S.mv&&!own1(b,S.mv)?'Sound '+(S.mv+1)+' is a trick made from sound 1, so this cuts sound 1.':'Drag the yellow ends to cut off the start or the finish.';
+ if(!P&&cutBusy!==id){cutBusy=id;shapeOf(id).then(x=>{if(cutBusy===id)cutBusy='';if(x&&cur()&&cutId()===id)drawCut()})}
+ if(!w)return;c.width=Math.round(w*k);c.height=Math.round(H*k);const g=c.getContext('2d');g.scale(k,k);const N=160,s=w/N;
+ for(let i=0;i<N;i++){const h=Math.max(3,Math.sqrt(P?.pk[i]||0)*(H-16)),on=(i+.5)/N>=a&&(i+.5)/N<=z;g.fillStyle=on?'#17c3b2':'#5a3785';g.fillRect(i*s+s*.15,(H-h)/2,s*.7,h)}
+ g.fillStyle='rgba(255,243,209,.45)';for(let i=1;i<n;i++)g.fillRect(i*w/n-1,0,2,H);
+ g.fillStyle='#ffc629';for(const[x,e]of[[a,0],[z,1]]){const X=Math.max(0,Math.min(w-4,x*w-2));g.fillRect(X,0,4,H);g.beginPath();g.arc(Math.max(9,Math.min(w-9,x*w)),H/2,9,0,7);g.fill()}}
+// Only this part loops: the points sit on bar lines, so it stays with the beat
+function setCut(a,z,which){const q=slot(cur(),S.mv);if(q.part){const n=q.full,r=x=>Math.round(x*n);let i=r(a),j=r(z);if(j<=i){if(which===0)i=j-1;else j=i+1}if(i<0){i=0;j=1}if(j>n){j=n;i=n-1}a=i/n;z=j/n;q.bars=j-i;$('bars').value=q.bars}
+ else if(z-a<.02){if(which===0)a=Math.max(0,z-.02);else z=Math.min(1,a+.02);if(z-a<.0199){a=Math.min(a,.98);z=Math.max(z,.02)}}
+ if(a>0)q.a=a;else delete q.a;if(z<1)q.b=z;else delete q.b;drawCut()}
+async function cutDone(){const id=cutId(),q=slot(cur(),S.mv);stopHear();save();if(ac){if(!bufs[id])await loadSounds();await cook(id);rejoin(id)}
+ const L=pks[id]?.len;$('tip').textContent=!isCut(q)?'Playing the whole recording.':q.part?'Only this part plays now, and it starts over after '+many(q.bars,'bar')+'.':'Cut. The rest stays in time with the beat.'+(L?' You kept '+Math.round((((q.b??1)-(q.a||0))*L)*10)/10+' of '+Math.round(L*10)/10+' seconds.':'')}
+for(const[i,w]of[['ca',0],['cb',1]]){$(i).oninput=()=>{const q=slot(cur(),S.mv);setCut(w?q.a||0:+$('ca').value,w?+$('cb').value:q.b??1,w)};$(i).onchange=cutDone}
+$('cpart').onchange=e=>{const q=slot(cur(),S.mv);if(e.target.value){q.full=q.bars;q.part=1;setCut(q.a||0,q.b??1,1)}else{q.bars=q.full||q.bars;delete q.full;delete q.part;$('bars').value=q.bars;drawCut()}cutDone()};
+$('cfull').onclick=()=>{const q=slot(cur(),S.mv);if(q.full)q.bars=q.full;for(const k of['a','b','part','full'])delete q[k];$('bars').value=q.bars;drawCut();cutDone()};
+{let grab=null;const c=$('cwave'),at=e=>{const r=c.getBoundingClientRect();return Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))};
+ c.onpointerdown=e=>{e.preventDefault();c.setPointerCapture(e.pointerId);const q=slot(cur(),S.mv),x=at(e),a=q.a||0,z=q.b??1;grab=Math.abs(x-a)<Math.abs(x-z)||x<a?0:1;setCut(grab?a:x,grab?x:z,grab)};
+ c.onpointermove=e=>{if(grab===null)return;const q=slot(cur(),S.mv),x=at(e);setCut(grab?q.a||0:x,grab?x:q.b??1,grab)};
+ c.onpointerup=c.onpointercancel=()=>{if(grab===null)return;grab=null;cutDone()};c.addEventListener('touchstart',e=>{if(e.cancelable)e.preventDefault()},{passive:false})}
+// Plays just what is left, once
+let hearing1=null;function stopHear(){const h=hearing1;hearing1=null;if(h)try{h.stop()}catch{}$('chear').textContent='Hear it'}
+$('chear').onclick=async()=>{if(hearing1)return stopHear();audio();if(solo)setSolo(false);stop();const b=cur(),v=S.mv,id=cutId();if(!bufs[id])await loadSounds();const x=bufs[id];if(!x){$('tip').textContent='That recording is not saved in this browser.';return}await cook(id);if(cur()!==b||S.mv!==v||hearing1||timer)return;
+ const q=slot(b,v),B=(wants(loopM(id))&&x.k||x).b,o=ac.createBufferSource(),D=B.duration,p=q.part?0:(q.a||0)*D,len=q.part?D:((q.b??1)-(q.a||0))*D;o.buffer=B;o.playbackRate.value=D/(q.bars*cycP()*d());o.connect(hv().g);o.start(ac.currentTime+.01,p,len);hearing1=o;$('chear').textContent='Stop';o.onended=()=>{o.disconnect();if(hearing1===o)stopHear()}};
+$('ltune').onchange=async e=>{const b=cur(),v=S.mv,q=slot(b,v),x=e.target.value,id=takeId(b.id,own1(b,v)?v:0);if(x)q.tune=x;else delete q.tune;save();if(!x){cook(id);rejoin(id);$('tip').textContent='Auto-tune is off. This is what you recorded.';return}
  $('tip').textContent='Tuning…';audio();if(!bufs[id])await loadSounds();if(!bufs[id]){$('tip').textContent='That recording is not saved in this browser.';return}await cook(id);if(cur()===b&&S.mv===v&&q.tune===x)$('tip').textContent={soft:'Auto-tune: gentle. It slides toward the right notes.',hard:'Auto-tune: strong. It snaps to the notes of your song.',robot:'Robot voice: every word on one note.'}[x]};
 $('off').onchange=e=>{const x=+e.target.value,q=slot(cur(),S.mv);if(x)q.off=x;else delete q.off;for(const v of voices)if(v?.id===S.cur)v.first=true;save();$('tip').textContent=x?'Plays '+Math.round(Math.abs(x)*1000)+' thousandths of a second '+(x<0?'earlier.':'later.'):'Back to where it was recorded.'};
 for(const[i,k]of[['ap','p'],['as','s'],['ao','o'],['ag','g']])$(i).onchange=e=>{push();cur().pats[S.mv][k]=i==='ao'||i==='ag'?+e.target.value:e.target.value;all()};
@@ -570,15 +600,18 @@ function cookPCM({x,sr,tune,key,grid,steps,len}){
  const fd=Math.min(O>>1,Math.round(sr*.003));for(let i=0;i<O;i++){y[i]/=Math.max(.35,w[i]);if(i<fd)y[i]*=i/fd;if(O-i<fd)y[i]*=(O-i)/fd}
  return y}
 let cookW,cookN=0;const cookQ={},cooking={},TUNES=['soft','hard','robot'],SYNCS=['auto','4','8','bar','bar2'];
-const wants=m=>!!(m.tune||m.sync),cookSig=m=>[m.a,m.b,m.tune||'',m.tune?S.key:'',m.sync||'',m.sync||m.bars?S.bpm+S.sig:'',m.bars||''].join();
+const wants=m=>!!(m.tune||m.sync||m.cut),isCut=q=>(q.a||0)>0||(q.b??1)<1,cookSig=m=>[m.a,m.b,m.tune||'',m.tune?S.key:'',m.sync||'',m.sync||m.bars&&m.tune?S.bpm+S.sig:'',m.bars||'',m.part||''].join();
 // A tuned solo is also stretched to its bars, so its notes stay right when the tempo changes
-const loopM=id=>{const[a,v]=String(id).split('_'),f=S.beats.find(b=>b.id===a&&b.kind==='audio'),q=f&&(v?own1(f,+v):f);return q?{a:0,b:1,tune:q.tune,bars:q.bars}:null};
-let bufN=0;function cookLoops(){for(const f of S.beats)for(const id of takesOf(f))if(loopM(id)?.tune)cook(id)}
+const loopM=id=>{const[a,v]=String(id).split('_'),f=S.beats.find(b=>b.id===a&&b.kind==='audio'),q=f&&(v?own1(f,+v):f);return q?{a:q.a||0,b:q.b??1,cut:isCut(q),part:q.part,tune:q.tune,bars:q.bars}:null};
+// A solo between its start and end points. What was cut off is silent, or left out completely if only this part should loop.
+function cutBuf(b,m){const N=b.length,sr=b.sampleRate,lo=Math.floor(m.a*N),hi=Math.ceil(m.b*N),s=m.part?lo:0,L=Math.max(64,(m.part?hi:N)-s),F=sr*.004,C=b.numberOfChannels,o=ac.createBuffer(C,L,sr),r=ac.createBuffer(C,L,sr);
+ for(let c=0;c<C;c++){const x=b.getChannelData(c),y=new Float32Array(L);for(let i=Math.max(lo,s);i<Math.min(hi,s+L);i++)y[i-s]=x[i]*Math.min(1,lo?(i-lo)/F:1,hi<N?(hi-1-i)/F:1);o.copyToChannel(y,c);r.copyToChannel(y.slice().reverse(),c)}return{b:o,r}}
+let bufN=0;function cookLoops(){for(const f of S.beats)for(const id of takesOf(f)){const m=loopM(id);if(m&&wants(m))cook(id)}}
 function runCook(job){if(cookW===undefined)try{cookW=new Worker(URL.createObjectURL(new Blob(['onmessage=e=>{let y=null;try{y=('+cookPCM.toString()+')(e.data)}catch(x){}postMessage({n:e.data.n,y})}'],{type:'text/javascript'})));cookW.onmessage=e=>{cookQ[e.data.n]?.(e.data.y);delete cookQ[e.data.n]};cookW.onerror=()=>{cookW=null;for(const k in cookQ){cookQ[k](null);delete cookQ[k]}}}catch{cookW=null}
  return new Promise(r=>{if(!cookW)return setTimeout(()=>{try{r(cookPCM(job))}catch{r(null)}},0);job.n=++cookN;cookQ[job.n]=r;cookW.postMessage(job)})}
 // Until the new copy is ready, the old one keeps playing
-async function cook(id){const m=smpl(id)||loopM(id),x=bufs[id];if(!m||!x||!ac)return;if(!wants(m)){delete x.k;return}const g=cookSig(m)+'|'+(x.n||(x.n=++bufN));if(x.k?.g===g||cooking[id]===g)return cooking[id+'p'];cooking[id]=g;
- return cooking[id+'p']=(async()=>{const b=x.b,s=Math.floor(m.a*b.length),L=Math.max(64,Math.min(Math.floor((m.b-m.a)*b.length),m.bars?1/0:b.sampleRate*20)),want=m.bars?m.bars*cycP()*d():0,D=new Float32Array(L);for(let c=0;c<b.numberOfChannels;c++){const q=b.getChannelData(c);for(let i=0;i<L;i++)D[i]+=(q[s+i]||0)/b.numberOfChannels}
+async function cook(id){const m=smpl(id)||loopM(id),x=bufs[id];if(!m||!x||!ac)return;if(!wants(m)){delete x.k;delete cooking[id];return}const g=cookSig(m)+'|'+(x.n||(x.n=++bufN));if(x.k?.g===g||cooking[id]===g)return cooking[id+'p'];if(m.bars&&!m.tune){delete cooking[id];x.k={g,...cutBuf(x.b,m)};rejoin(id);return}cooking[id]=g;
+ return cooking[id+'p']=(async()=>{const b=m.bars?cutBuf(x.b,m).b:x.b,s=m.bars?0:Math.floor(m.a*b.length),L=Math.max(64,Math.min(m.bars?b.length:Math.floor((m.b-m.a)*b.length),m.bars?1/0:b.sampleRate*20)),want=m.bars?m.bars*cycP()*d():0,D=new Float32Array(L);for(let c=0;c<b.numberOfChannels;c++){const q=b.getChannelData(c);for(let i=0;i<L;i++)D[i]+=(q[s+i]||0)/b.numberOfChannels}
   const cy=cycP(),y=await runCook({x:D,sr:b.sampleRate,tune:m.tune||'',key:S.key,grid:m.sync?d()*(S.sig==='6/8'?4/3:1):0,steps:m.sync==='auto'||!m.sync?0:{4:4,8:8,bar:cy,bar2:cy*2}[m.sync]*(S.sig==='6/8'?.75:1),len:want&&Math.abs(want*b.sampleRate/L-1)>.002?want:0});
   if(cooking[id]!==g)return;delete cooking[id];if(!y){talk('That sound could not be tuned.');x.k={g,b:x.b,r:x.r};return}
   const mkb=q=>{const o=ac.createBuffer(1,q.length,b.sampleRate);o.copyToChannel(q,0);return o};x.k={g,b:mkb(y),r:mkb(y.slice().reverse())};if(m.bars)rejoin(id)})()}
@@ -665,11 +698,11 @@ let take=null,takeOn=false,goal=null; // goal is the guy and sound being recorde
 const TRICK=['','Muffled','First beat','Backwards'];
 const tsay=t=>{if($('tsay').textContent!==t)$('tsay').textContent=t};
 function showTake(on,to=null){if(take)return;const was=takeOn,f=to&&fig(to.id);takeOn=on;goal=on&&f?to:null;
- if(on){$('tname').textContent=goal?'Record sound '+(to.v+1)+' for '+f.name:'Record a solo';$('tover').textContent=!goal?'':!to.v?'This takes the place of sound 1. Any trick sounds will use the new one.':own1(f,to.v)?'This takes the place of the sound '+(to.v+1)+' he has now.':'His other sounds stay as they are.';if(goal)$('tbars').value=slot(f,to.v).bars}
+ if(on){$('tname').textContent=goal?'Record sound '+(to.v+1)+' for '+f.name:'Record a solo';$('tover').textContent=!goal?'':!to.v?'This takes the place of sound 1. Any trick sounds will use the new one.':own1(f,to.v)?'This takes the place of the sound '+(to.v+1)+' he has now.':'His other sounds stay as they are.';if(goal){const q=slot(f,to.v),n=q.full||q.bars;$('tbars').value=[1,2,4,8].includes(n)?n:4}}
  $('take').hidden=!on;if(on||was)drawGrid();if(on){tsay('Tap Record. You get one bar to get ready.');$('trec').textContent='Record';drawTake();drawMics('tmicL','tmic')}}
 $('again').onclick=()=>{if(recd)return;showTake(true,{id:S.cur,v:S.mv});$('trec').scrollIntoView({block:'center'})};
 let sureE='';$('tclr').onclick=()=>{const b=cur(),v=S.mv,k=takeId(b.id,v);if(!own1(b,v))return;if(sureE!==k){sureE=k;$('tclr').textContent='Tap again to erase';setTimeout(()=>{if(sureE===k){sureE='';drawGrid()}},3000);return}
- sureE='';delete b.more[v];if(!Object.keys(b.more).length)delete b.more;delete bufs[k];store('readwrite',s=>s.delete(k)).catch(()=>{});for(const x of voices)if(x?.id===b.id&&x.v===v)x.first=true;all();$('tip').textContent='Erased. Sound '+(v+1)+' is made from sound 1 again.'};
+ sureE='';stopHear();delete pks[k];delete b.more[v];if(!Object.keys(b.more).length)delete b.more;delete bufs[k];store('readwrite',s=>s.delete(k)).catch(()=>{});for(const x of voices)if(x?.id===b.id&&x.v===v)x.first=true;all();$('tip').textContent='Erased. Sound '+(v+1)+' is made from sound 1 again.'};
 $('tmic').onchange=e=>{micId=e.target.value;try{localStorage.setItem(MICKEY,micId)}catch{}};
 $('tbars').innerHTML=[1,2,4,8].map(x=>'<option value="'+x+'"'+(x===4?' selected':'')+'>'+x+(x>1?' bars':' bar')+'</option>').join('');$('tbars').onchange=()=>drawTake();
 async function tap(src,got){const quietG=ac.createGain();quietG.gain.value=0;quietG.connect(ac.destination);let node; // Safari only runs parts that lead to the speakers
@@ -699,9 +732,9 @@ async function keepTake(T){const x=T.pcm,N=x.length,fd=Math.round(ac.sampleRate*
  const g=Math.min(5,.8/pk);for(let i=0;i<N;i++)x[i]*=g*Math.min(1,i/fd,(N-1-i)/fd);
  const mkb=q=>{const o=ac.createBuffer(1,N,ac.sampleRate);o.copyToChannel(q,0);return o},b=mkb(x),R=mkb(x.slice().reverse());showTake(false);
  let k=1,o=T.id&&S.beats.find(q=>q.id===T.id);const v=o?T.v:0,again=!!o;
- if(o){if(v){const tune=own1(o,v)?.tune;o.more={...o.more,[v]:{bars:T.bars,...(tune?{tune}:{})}}}else{o.bars=T.bars;delete o.off}pick(o.id);S.mv=v}
+ if(o){if(v){const tune=own1(o,v)?.tune;o.more={...o.more,[v]:{bars:T.bars,...(tune?{tune}:{})}}}else{o.bars=T.bars;for(const k of['off','a','b','part','full'])delete o[k]}pick(o.id);S.mv=v}
  else{while(S.beats.some(q=>q.name==='Solo '+k))k++;o=add({name:'Solo '+k,kind:'audio',bars:T.bars})}
- const key=takeId(o.id,v);bufs[key]={b,r:R};if(loopM(key)?.tune)cook(key);fit();
+ const key=takeId(o.id,v);bufs[key]={b,r:R};delete pks[key];if(loopM(key)?.tune)cook(key);fit();
  const at=S.stage.findIndex(s=>s?.id===o.id),j=at>=0?at:[...S.stage.keys()].filter(i=>!S.stage[i]).sort((p,q)=>depth(p)-depth(q)||p-q)[0]??-1;let say='The stage is full, so take someone off to hear it.';
  if(j>=0){S.stage[j]={id:o.id,v,g:at>=0?S.stage[at].g:VOL0};fxId=o.id;change(j,S.stage[j],'beat');say=(again?'It is sound '+(v+1)+', ':'It is ')+'on the stage and starts over after '+many(T.bars,'bar')+'. If it feels early or late, slide Timing.'+(again?'':' For another solo on this guy, pick sound 2, 3 or 4 and record.')}
  afterStage();drawGrid();$('tip').textContent='Got it! '+say;stay();try{await store('readwrite',s=>s.put(wav(b),key))}catch{$('tip').textContent='Got it! But this browser would not save it, so it will be gone after a reload.'}}
@@ -922,7 +955,7 @@ let sureD=0;$('dorig').onclick=()=>{if(Date.now()-sureD>3000){sureD=Date.now();$
  sureD=0;$('dorig').textContent='Original look';const id=dr.id;delete looks[id];dr.changed=false;store('readwrite',s=>s.delete('art:'+id)).catch(()=>{});drawStage();drawMine();drawFxStage();pickDraw(id)};
 $('ddone').onclick=()=>{keepDraw();$('draw').close()};$('draw').onclose=()=>{line=act=null;keepDraw();dr=null;sel=null};
 // ---------- save files: one file with every beat, sample, drawing, name and setting ----------
-const FILEV=4,own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k),stay=()=>{try{navigator.storage?.persist?.().catch(()=>{})}catch{}};
+const FILEV=5,own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k),stay=()=>{try{navigator.storage?.persist?.().catch(()=>{})}catch{}};
 function wav(b){const C=Math.min(2,b.numberOfChannels),N=b.length,o=new DataView(new ArrayBuffer(44+N*C*2)),w=(p,s)=>[...s].forEach((c,i)=>o.setUint8(p+i,c.charCodeAt(0)));
  w(0,'RIFF');o.setUint32(4,36+N*C*2,true);w(8,'WAVEfmt ');o.setUint32(16,16,true);o.setUint16(20,1,true);o.setUint16(22,C,true);o.setUint32(24,b.sampleRate,true);o.setUint32(28,b.sampleRate*C*2,true);o.setUint16(32,C*2,true);o.setUint16(34,16,true);w(36,'data');o.setUint32(40,N*C*2,true);
  for(let c=0;c<C;c++){const D=b.getChannelData(c);for(let i=0;i<N;i++)o.setInt16(44+(i*C+c)*2,Math.max(-1,Math.min(1,D[i]))*32767,true)}return o.buffer}
@@ -942,7 +975,7 @@ function clean(o){if(!o||!Array.isArray(o.beats)||!Array.isArray(o.stage))return
  const twins=list(o.twins).filter(t=>t&&/^c[0-9a-z]{1,30}$/.test(t.id)&&!taken(t.id)&&FIGS.some(f=>f.id===t.of)&&n4(t.id)).slice(0,200).map(t=>({id:t.id,of:t.of,name:str(t.name,18,'Copy')})),stock=[...FIGS,...twins.map(t=>({id:t.id,inst:FIGS.find(f=>f.id===t.of).inst}))];
  const samples=list(o.samples).filter(m=>m&&/^m[0-9a-z]{1,30}$/.test(m.id)&&!taken(m.id)&&n1(m.id)).map(m=>{const a=num(m.a,0,.99,0);return{id:m.id,name:str(m.name,14,'Sample'),a,b:Math.max(a+.01,num(m.b,0,1,1)),p:int(m.p,-12,12,0),g:num(m.g,0,4,1),rev:!!m.rev,...(TUNES.includes(m.tune)?{tune:m.tune}:{}),...(SYNCS.includes(m.sync)?{sync:m.sync}:{})}}),isS=x=>samples.some(m=>m.id===x);
  const beats=list(o.beats).filter(b=>b&&/^b[0-9a-z]{1,30}$/.test(b.id)&&!taken(b.id)&&['drum','tune','arp','audio'].includes(b.kind)&&n2(b.id)).map(b=>{const r={id:b.id,name:str(b.name,18,'Untitled'),kind:b.kind,look:int(b.look,0,9999,1)};
-  if(b.kind==='audio'){r.bars=one(b.bars,[1,2,4,8],1);const off=num(b.off,-.3,.3,0);if(off)r.off=off;if(TUNES.includes(b.tune))r.tune=b.tune;for(const v of[1,2,3]){const m=obj(b.more)[v];if(m&&typeof m==='object'){const z=num(m.off,-.3,.3,0);r.more={...r.more,[v]:{bars:one(m.bars,[1,2,4,8],1),...(z?{off:z}:{}),...(TUNES.includes(m.tune)?{tune:m.tune}:{})}}}}return r}
+  if(b.kind==='audio'){const B8=[1,2,3,4,5,6,7,8],cuts=(m,r)=>{const a=num(m.a,0,.98,0),z=num(m.b,.02,1,1);if(z-a<.0199)return;if(a>0)r.a=a;if(z<1)r.b=z;if(m.part&&B8.includes(m.full)){r.part=1;r.full=m.full}};r.bars=one(b.bars,B8,1);cuts(b,r);const off=num(b.off,-.3,.3,0);if(off)r.off=off;if(TUNES.includes(b.tune))r.tune=b.tune;for(const v of[1,2,3]){const m=obj(b.more)[v];if(m&&typeof m==='object'){const z=num(m.off,-.3,.3,0);r.more={...r.more,[v]:{bars:one(m.bars,B8,1),...(z?{off:z}:{}),...(TUNES.includes(m.tune)?{tune:m.tune}:{})}};cuts(m,r.more[v])}}return r}
   if(b.kind==='drum'){const s=[...new Set(list(b.smp).filter(isS))];if(s.length)r.smp=s}else r.inst=own(INST,b.inst)||isS(b.inst)?b.inst:'pluck';if(b.fol)r.fol=1;
   if(b.kind!=='arp'&&Array.isArray(b.div))r.div=[0,1,2,3].map(i=>one(b.div[i],[4,3,6,8],4));const okRow=k=>b.kind==='tune'?/^[0-7]$/.test(k)||/^n-?\d\d?$/.test(k)&&Math.abs(+k.slice(1))<=36:[...DR,RIM,CY,...TM,...DX].some(d=>d[0]===k)||!!r.smp?.includes(k);
   r.pats=[0,1,2,3].map(i=>{const p=obj(list(b.pats)[i]);if(b.kind==='arp')return{p:own(APAT,p.p)?p.p:'up',s:own(ARH,p.s)?p.s:'e',o:int(p.o,1,3,1),g:num(p.g,.1,4,1.4)};return Object.fromEntries(Object.entries(p).filter(([k,v])=>okRow(k)&&/^[xo.]{1,40}$/.test(v)))});return r});
