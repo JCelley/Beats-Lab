@@ -3,7 +3,7 @@
 <title>Beats Lab</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Rubik:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="styles.css?v=14">
+<link rel="stylesheet" href="styles.css?v=15">
 </head><body>
 <header><h1>Beats Lab</h1><nav class="row" aria-label="Views"><button class="b" id="tabStage">Stage</button><button class="b" id="tabBeats">Beat<span class="wd"> maker</span></button><button class="b" id="tabPads">Pads</button><button class="b" id="tabSave">Save</button></nav></header>
 <main>
@@ -33,22 +33,23 @@
  <div id="mine"></div>
  <input type="file" id="file" accept="audio/*,.mp3,.wav,.m4a,.ogg" hidden>
  <div class="panel" id="take" hidden>
-  <h2 class="s">Record a solo</h2><p>Sing, beatbox or play something over many bars. It keeps going to the end before it starts over.</p>
+  <h2 class="s" id="tname">Record a solo</h2><p>Sing, beatbox or play something over many bars. It keeps going to the end before it starts over. <span id="tover"></span></p>
   <div class="two"><label>How long<select id="tbars"></select></label><label>While you record<select id="thear"><option value="band">The band plays (headphones are best)</option><option value="quiet">Quiet, follow the lights</option></select></label><label id="tmicL" hidden>Microphone<select id="tmic"></select></label></div>
   <canvas id="twave" aria-hidden="true"></canvas><p id="tsay" role="status"></p>
   <div class="row"><button class="b hot" id="trec">Record</button><button class="b" id="tdone">Close</button></div>
  </div>
  <div class="panel" id="editor">
-  <div class="two"><label>Name<input type="text" id="bname" maxlength="18" autocomplete="off"></label><label id="instL">Instrument<select id="inst"></select></label><label id="divL">Steps<select id="div"></select></label><label id="sigL2">Time signature<select class="sig"></select></label><label id="barsL">Loop length<select id="bars"><option value="1">1 bar</option><option value="2">2 bars</option><option value="4">4 bars</option><option value="8">8 bars</option></select></label><label id="offL">Timing, earlier or later<input type="range" id="off" min="-0.3" max="0.3" step="0.01"></label></div>
+  <div class="two"><label>Name<input type="text" id="bname" maxlength="18" autocomplete="off"></label><label id="instL">Instrument<select id="inst"></select></label><label id="divL">Steps<select id="div"></select></label><label id="sigL2">Time signature<select class="sig"></select></label><label id="barsL">Loop length<select id="bars"><option value="1">1 bar</option><option value="2">2 bars</option><option value="4">4 bars</option><option value="8">8 bars</option></select></label><label id="ltuneL">Auto-tune<select id="ltune"><option value="">Off</option><option value="soft">Gentle</option><option value="hard">Strong</option><option value="robot">Robot voice</option></select></label><label id="offL">Timing, earlier or later<input type="range" id="off" min="-0.3" max="0.3" step="0.01"></label></div>
   <div id="chordL"><div class="two"><label>Chord progression<select id="prog2" class="prog"></select></label><label id="folL">Notes<select id="fol"><option value="0">Play as drawn</option><option value="1">Follow the chords</option></select></label></div><div class="strip" id="strip2" style="margin-top:8px"></div></div>
   <div class="row"><span>Sound</span><span class="row" id="vars"></span></div>
+  <div class="row" id="takeL"><button class="b hot" id="again">Record</button><button class="b" id="tclr">Erase</button></div>
   <div class="row" id="half"></div>
   <div id="arpL" class="two"><label>Pattern<select id="ap"></select></label><label>Rhythm<select id="as"></select></label><label>Height<select id="ao"><option value="1">1 octave</option><option value="2">2 octaves</option><option value="3">3 octaves</option></select></label><label>Notes<select id="ag"><option value="0.7">Short</option><option value="1.4">Medium</option><option value="3">Long and ringing</option></select></label></div>
   <div id="grid"></div>
   <div id="smp"><h2 class="s">Samples</h2><p>Turn any sound, like a clap or a squeaky door, into part of this beat.</p>
    <ol id="steps"></ol><div class="row" id="chips"></div>
    <div id="micbox" hidden><canvas id="mwave" aria-hidden="true"></canvas><p id="msay" role="status"></p><label id="micL" hidden>Microphone<select id="micpick"></select></label></div></div>
-  <p id="anote">Sounds: 1 as recorded, 2 muffled, 3 first beat repeating, 4 backwards. It speeds up or slows down to fit the tempo and loop length, so its pitch shifts too.</p>
+  <p id="anote">Every sound can have its own recording. Until you record one, sounds 2, 3 and 4 are tricks made from sound 1. It speeds up or slows down to fit the tempo and loop length, so its pitch shifts too, unless auto-tune is on.</p>
   <p id="tip" role="status">Drag across the grid to paint. Tap a name on the left to hear it.</p>
   <p id="hearing"></p>
   <div class="row"><button class="b hot" id="put">Put on stage</button><button class="b" id="listen">Solo</button><button class="b" id="rec">Tap to record</button><button class="b" id="undo">Undo</button><button class="b" id="clr">Clear</button><button class="b" id="copy">Copy to next sound</button><button class="b" id="dupe">Copy this guy</button><button class="b" id="del">Delete</button></div>
@@ -92,4 +93,4 @@
  <p id="fsay" role="status"></p><input type="file" id="ffile" hidden>
 </dialog>
 <div id="bar"><div><button id="play" aria-label="Play"></button><div class="tempo"><button id="slow" aria-label="Slower">−</button><span><b id="bpm"></b><small>BPM</small></span><button id="fast" aria-label="Faster">+</button></div><div id="lights" aria-hidden="true"></div><button id="drop">Hold for the drop</button></div></div>
-<script src="app.js?v=14"></script></body></html>
+<script src="app.js?v=15"></script></body></html>

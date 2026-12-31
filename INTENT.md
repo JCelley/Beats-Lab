@@ -73,13 +73,15 @@ Nothing gets removed. It moves behind "More" or stays in the Beat maker.
 - Hold effects: underwater, stutter, echo out
 - Chords, key, swing, pump and tempo
 - Time signatures: 4/4, 3/4, 6/8, 5/4 and 7/8. Everyone changes together on the next bar
+- Five toms from high to low, and a rim shot next to the snare
+- A cymbal that rings longer when its squares are slid together into one bar
 - Triplets, fast triplets and extra fast steps, set for each sound of a beat or tune
 - Pick the instrument any melodic guy plays, right under the stage
 - Auto-tune for samples: gentle, strong or robot voice, in the song's key
 - Beat sync for samples: words land on the beat, or stretch to fit without changing pitch
 - Pads: the same 16 keys play drums or notes in the key, with hold to repeat, effects and recording into a new beat. The third mode is a scratch wheel
 - Copies: "Copy" under the stage, or "Copy this guy" in the beat maker, makes a twin with the same four sounds, look and effects, so several sounds of one guy can play at once. After that each one is separate
-- Solos: "Record a solo" in the beat maker counts one bar in, then records the microphone for 1, 2, 4 or 8 bars in time with the band. It becomes its own guy and starts over only when the whole solo is done. A timing slider moves it earlier or later
+- Solos: "Record a solo" in the beat maker counts one bar in, then records the microphone for 1, 2, 4 or 8 bars in time with the band. It becomes its own guy and starts over only when the whole solo is done. A timing slider moves it earlier or later. Each of his four sounds can hold its own solo with its own length, timing and auto-tune. Tuned solos keep their notes right when the tempo changes. Until one is recorded, sounds 2 to 4 are tricks made from sound 1: muffled, first beat repeating and backwards
 
 **Planned, not built yet**
 
